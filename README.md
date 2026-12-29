@@ -9,12 +9,14 @@ A compact bag and personal bank list for **World of Warcraft Forever**. Find an 
 1. Install and enable **Syndicator** for WoW Forever.
 2. In [Releases](https://github.com/Surlako/LakoList/releases), download the attached archive ending in `-forever.zip`.
 3. Extract the `LakoList` folder into `Interface/AddOns`. Check that `Interface/AddOns/LakoList/LakoList.toc` exists and restart the game.
-4. Type `/lakolist window` for the separate inventory, or click **List** in Baganator.
+4. Press **B** out of combat to toggle the LakoList backpack. You can also use `/lakolist window` or click **List** in Baganator.
 
 For WowUp, select the Forever client and use **Get Addons → Install from URL** with `https://github.com/Surlako/LakoList`.
 
 ## Using the list
 
+- **B** works with or without Baganator. LakoList leaves other actions assigned to B alone and never changes your saved WoW bindings. If you previously opted out of bag shortcuts, use `/lakolist keys b` to enable the new default.
+- **Keys** is the only category that shows keys, including newly looted and grey keys. Select it before searching for keys in bags, banks or other characters' inventories. A key carried in a regular bag still uses its physical slot.
 - The backpack shows **New**, **Not in a layout**, **In a layout**, then **Junk**. Click a heading to collapse it. Closing the bag clears New labels you saw.
 - **Empty** stays pinned. Duplicate stacks share a total. A click acts on the first physical stack. The list never sorts physical bag slots.
 - **Restock** shows shortages against the active [LakoBagRestore](https://github.com/Surlako/LakoBagRestore) layout, including zero-stock items. An orange `8/15` means seven more are needed. Restock is a filter and never transfers items.
@@ -47,7 +49,9 @@ Category and quality words can be combined with names. The separate bank and alt
 | `/lakolist seen` | Clear all New labels |
 | `/lakolist reset` | Reset both window positions |
 | `/lakolist status` | Check add-on version and connection |
-| `/lakolist keys on` or `/lakolist keys off` | Route bag keys when Baganator is disabled |
+| `/lakolist keys b` | Route just B to LakoList (default) |
+| `/lakolist keys on` | Also route the backpack and open-all-bags shortcuts |
+| `/lakolist keys off` | Restore normal shortcuts |
 
 ## Development
 

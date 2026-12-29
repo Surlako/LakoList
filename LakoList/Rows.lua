@@ -6,7 +6,7 @@ local function displayKey(stack)
     if stack.maxStack and stack.maxStack > 1 then
         return tostring(stack.id) .. "/" .. stack.name
             .. (stack.bound and ":bound" or ":loose")
-            .. (stack.category=="Junk" and ":poor" or "")
+            .. (stack.category=="Junk" and ":poor" or stack.category=="Keys" and ":key" or "")
             .. (stack.layoutKey or "") .. (stack.absent and ":absent" or "")
     end
 end
@@ -54,14 +54,15 @@ end
 
 NS.CategoryNames = {"All", "Gear", "Consumables", "Reagents", "Keys", "Misc", "Junk"}
 
--- Count after grouping and search. Each visible row contributes once to
--- All and once to exactly one category. Preserve section order in each.
+-- Build All separately so a search or a New/layout marker can never
+-- surface a key outside Keys. Keep the existing sort order in both lists.
 function NS.ByCategory(rows)
-    local sets = {All=rows}
-    for i=2,#NS.CategoryNames do sets[NS.CategoryNames[i]] = {} end
+    local sets = {}
+    for _, name in ipairs(NS.CategoryNames) do sets[name] = {} end
     for _, entry in ipairs(rows) do
         local list = sets[entry.item.category] or sets.Misc
         list[#list+1] = entry
+        if list ~= sets.Keys then sets.All[#sets.All+1] = entry end
     end
     return sets
 end

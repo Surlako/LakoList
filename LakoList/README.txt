@@ -1,11 +1,20 @@
-LakoList 0.6.0  |  WoW Forever 1.60.1
+LakoList 0.6.1  |  WoW Forever 1.60.1
 
 Install or update
 Extract the LakoList folder into Interface/AddOns, replacing the older
 LakoList folder if installed. Check for Interface/AddOns/LakoList/LakoList.toc.
-Enable Syndicator and LakoList. Leave Baganator enabled to use its backpack.
+Enable Syndicator and LakoList. Baganator is optional.
 
-What changed in 0.6.0
+What changed in 0.6.1
+Press B out of combat to open the compact LakoList backpack. Press B again
+to close it. The default shortcut works with or without Baganator. It leaves
+Shift+B and custom actions on B alone. See Commands for other settings.
+
+Select Keys to see keys. They stay hidden everywhere else in LakoList,
+including All, Junk, search results and Restock. In Keys, you can search
+for a key, check shortages or view the keyring in the bag slot strip.
+
+List features
 LakoList uses a dark, compact layout with thin separators, alternating rows
 and a green accent. When EllesmereUI provides a bag font and accent, the
 list uses them. You can keep EllesmereUI Bags disabled.
@@ -102,23 +111,24 @@ changes the display. Your actual bag and bank slots stay in place.
 
 Category sidebar
 Choose a category on the left. The add-on assigns each item automatically
-using its game data. Each item appears in All and one other category.
+using its game data. Only Keys shows keyring items and key-class items.
+This applies to the backpack, bank and other characters' inventories.
 
-All           All matching items in section order
+All           Matching items except keys, in section order
 Gear          Weapons, armor, jewelry, trinkets and equippable profession gear
 Consumables   Food, drinks, potions, explosives, enhancements, ammo and glyphs
 Reagents      Crafting materials, reagents and remaining trade goods
 Keys          Keyring contents and key-class items carried in other bags
 Misc          Other regular items, including recipes and most quest items
-Junk          Every grey (poor-quality) item, regardless of type
+Junk          Grey (poor-quality) items except keys
 
 The Junk tab includes grey items even while they have a New label.
 Junk is based on item quality. Custom vendor flags leave the list order
 unchanged. Choosing Junk only filters the view. It never sells items.
 
 The numbers beside the categories count matching rows after merging stacks.
-Switching categories keeps your search. Clear the search and select All
-to see everything. Newly acquired items appear as the bag data updates.
+Switching categories keeps your search. Clear it to see the full category.
+Newly acquired items appear as the bag data updates.
 If some item data is still loading, its category can change once available.
 On narrow backpacks the sidebar hides counts first, then switches to
 initials. Hover an initial to see the full category name and row count.
@@ -163,12 +173,16 @@ Commands
 /lakolist seen      Clear all New labels in your backpack
 /lakolist reset     Reset both window positions
 /lakolist status    Show version, mode and Syndicator readiness
+/lakolist keys b    Route just B to LakoList (default)
+/lakolist keys on   Also route backpack and open-all-bags bindings
+/lakolist keys off  Restore normal shortcuts for this character
 
-Without Baganator
-/lakolist opens the compact window. Use /lakolist keys on to route the
-backpack and open-all-bags keys to the list. Use /lakolist keys off to
-restore normal keys. These shortcuts are optional and only apply without
-Baganator. Both separate windows close during combat.
+Keyboard shortcuts
+LakoList uses temporary shortcuts and never changes saved WoW bindings.
+If B is assigned to an unrelated action, keep using /lakolist window or
+bind B to Toggle Backpack. An explicit keys on or keys off setting from
+0.6.0 is preserved. Use /lakolist keys b to return to the new default.
+Both separate windows close during combat and cannot be opened until it ends.
 
 Compatibility
 Targets Baganator 878, Syndicator 296 and optional LakoBagRestore 1.1.6.

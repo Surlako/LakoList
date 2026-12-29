@@ -5,14 +5,14 @@ local getInfo = C_Item.GetItemInfo or GetItemInfo
 local getInstant = C_Item.GetItemInfoInstant or GetItemInfoInstant
 local classes = Enum.ItemClass or {}
 local poor = (Enum.ItemQuality and Enum.ItemQuality.Poor) or 0
-local keyring = Enum.BagIndex.Keyring or -2
+local keyring = Enum.BagIndex.Keyring or KEYRING_CONTAINER or -2
 local reagentBag = Enum.BagIndex.ReagentBag
 
 -- Use stable IDs instead of localized names or tooltip text. Where an item
 -- can also be used for crafting, its primary use takes precedence.
 function NS.CategoryFor(bag, class, sub, equip, crafting, quality)
-    if quality == poor then return "Junk" end
     if bag == keyring or class == (classes.Key or 13) then return "Keys" end
+    if quality == poor then return "Junk" end
     if class == (classes.Weapon or 2) or class == (classes.Armor or 4)
         or (class == (classes.Profession or 19) and equip and equip ~= "") then
         return "Gear"

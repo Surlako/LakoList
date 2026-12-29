@@ -5,8 +5,14 @@ from lupa.lua51 import LuaRuntime
 
 root = Path(__file__).resolve().parents[1]
 addon = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / "LakoList"
-for case in ("search", "restock", "protection", "integration"):
-    modes = ["standalone", "baganator", "category"] if case == "integration" else [""]
+scenarios = {
+    "search": [""],
+    "restock": [""],
+    "protection": [""],
+    "bindings": ["standalone", "baganator", "opted-out", "opted-in"],
+    "integration": ["standalone", "baganator", "category"],
+}
+for case, modes in scenarios.items():
     for mode in modes:
         runtime = LuaRuntime(unpack_returned_tuples=True)
         args = runtime.table()

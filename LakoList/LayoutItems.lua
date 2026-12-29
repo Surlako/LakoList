@@ -210,12 +210,15 @@ function NS.MarkLayoutItems(items,missingIDs)
             end
         end
     end
-    local absent,shortages={},0
+    local absent,shortages,keyShortages={},0,0
     for _,record in ipairs(targets) do
         local total=stock[record]
         if total then
             local short=math.max(0,record.target-total.count)
-            if short>0 then shortages=shortages+1 end
+            if short>0 then
+                if total[1].category=="Keys" then keyShortages=keyShortages+1
+                else shortages=shortages+1 end
+            end
             -- LakoBagRestore pools binding states. Count both, but show
             -- a single target on the first display group for this variant.
             local bound=not not total[1].bound
@@ -225,9 +228,11 @@ function NS.MarkLayoutItems(items,missingIDs)
                 end
             end
         elseif record.stackable then
-            absent[#absent+1]=absentItem(record,missingIDs)
-            shortages=shortages+1
+            local item=absentItem(record,missingIDs)
+            absent[#absent+1]=item
+            if item.category=="Keys" then keyShortages=keyShortages+1
+            else shortages=shortages+1 end
         end
     end
-    return next(byKey)~=nil,absent,shortages,activeName
+    return next(byKey)~=nil,absent,shortages,activeName,keyShortages
 end

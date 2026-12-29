@@ -67,7 +67,7 @@ function NS.MakeFooter(view)
             view.lastCategory,view.beforeMissing=nil,nil
         else
             view.lastCategory,view.beforeMissing=view.category,view.search:GetText()
-            view.category="All"
+            if view.category~="Keys" then view.category="All" end
             view.search:SetText("missing")
         end
         view.search:ClearFocus()

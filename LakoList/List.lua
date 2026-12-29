@@ -537,10 +537,11 @@ function NS.Rebuild(view,reset)
     view.missing,view.free,view.capacity=missing,free,capacity
     view.stamp=view.stamp+1
     view.shortages,view.activeLayout=0,nil
-    local layouts,absent
+    local layouts,absent,keyShortages
     if not view.readOnly then
         NS.MarkLootItems(items)
-        layouts,absent,view.shortages,view.activeLayout=NS.MarkLayoutItems(items,missing)
+        layouts,absent,view.shortages,view.activeLayout,keyShortages=NS.MarkLayoutItems(items,missing)
+        if view.category=="Keys" then view.shortages=keyShortages end
         view.layoutRevision=NS.LayoutRevision()
         if not layouts then view.activeLayout=nil end
         if q:lower():find("%f[%a]set%f[%A]") then NS.MarkGearSets(items) end

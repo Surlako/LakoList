@@ -284,24 +284,52 @@ local function toggleWindow()
     window:Raise()
 end
 
+-- Read the underlying binding, ignoring any temporary override (including ours).
+-- Respect a player who uses B for an unrelated action.
+local bagCommands={"TOGGLEBACKPACK","OPENALLBAGS"}
+local function canUseB()
+    if GetBindingAction then
+        local action=GetBindingAction("B",false)
+        if not action or action=="" then return true end
+        for _,cmd in ipairs(bagCommands) do if action==cmd then return true end end
+    elseif GetBindingKey then
+        for _,cmd in ipairs(bagCommands) do
+            for _,key in ipairs({GetBindingKey(cmd)}) do if key=="B" then return true end end
+        end
+    end
+    return false
+end
+
+local function bagKeyClick()
+    if InCombatLockdown() then return end
+    -- If a vendor or another shortcut already opened bags, switch on this
+    -- press. Don't make the player press B a second time to see the list.
+    if not (window and window:IsVisible()) then
+        if ContainerFrame_AllowedToOpenBags and not ContainerFrame_AllowedToOpenBags() then return end
+        if IsAnyBagOpen and IsAnyBagOpen() and CloseAllBags then CloseAllBags() end
+    end
+    toggleWindow()
+end
+
 local changingKeys=false
 local function applyKeys()
-    if Baganator or changingKeys or InCombatLockdown() or not SetOverrideBindingClick then return end
+    if changingKeys or InCombatLockdown() or not SetOverrideBindingClick or not ClearOverrideBindings then return end
     changingKeys=true
     if not keyButton then
         overrides=CreateFrame("Frame",nil,UIParent)
         keyButton=CreateFrame("Button","LakoListToggleButton",UIParent)
         keyButton:RegisterForClicks("AnyUp")
-        keyButton:SetScript("OnClick",function()
-            if IsAnyBagOpen and IsAnyBagOpen() and CloseAllBags then CloseAllBags(); return end
-            toggleWindow()
-        end)
+        keyButton:SetScript("OnClick",bagKeyClick)
     end
     ClearOverrideBindings(overrides)
-    if NS.db.keys then
-        for _,command in ipairs({"TOGGLEBACKPACK","OPENALLBAGS"}) do
+    -- nil is the B-only default. Preserve both explicit settings from 0.6.0.
+    if NS.db.keys~=false and canUseB() then
+        SetOverrideBindingClick(overrides,true,"B",keyButton:GetName(),"LeftButton")
+    end
+    if NS.db.keys==true and GetBindingKey then
+        for _,command in ipairs(bagCommands) do
             for _,key in ipairs({GetBindingKey(command)}) do
-                SetOverrideBindingClick(overrides,false,key,keyButton:GetName(),"LeftButton")
+                if key~="B" then SetOverrideBindingClick(overrides,false,key,keyButton:GetName(),"LeftButton") end
             end
         end
     end
@@ -317,11 +345,14 @@ local function command(input)
         if window then defaultPosition(window) end
         if bankWindow then defaultPosition(bankWindow) end
         queue()
-    elseif cmd=="keys on" or cmd=="keys off" then
-        if Baganator then message("Baganator already handles bag keys."); return end
+    elseif cmd=="keys b" or cmd=="keys on" or cmd=="keys off" then
         NS.db.keys=cmd=="keys on"
+        if cmd=="keys b" then NS.db.keys=nil end
         applyKeys()
-        message(NS.db.keys and "Bag keys open LakoList." or "Normal bag keys restored.")
+        if NS.db.keys==false then message("Normal bag keys restored.")
+        elseif NS.db.keys then message("Bag keys open LakoList.")
+        elseif not canUseB() then message("B already has another action. Bind it to Toggle Backpack to use LakoList.")
+        else message("B opens LakoList.") end
     elseif cmd=="window" then toggleWindow()
     elseif cmd=="seen" then NS.ClearSeenLoot(true); queue()
     elseif cmd=="bank" then
@@ -332,7 +363,7 @@ local function command(input)
     elseif cmd=="status" then
         local n=0
         for _ in pairs(hosts) do n=n+1 end
-        message(("0.6.0   %s   %d backpack frames   Syndicator %s"):format(
+        message(("0.6.1   %s   %d backpack frames   Syndicator %s"):format(
             dockButton and (NS.db.list and "List" or "Grid") or "Standalone",n,
             Syndicator.API.IsReady() and "ready" or "loading"))
     elseif cmd=="" and dockButton then
@@ -343,7 +374,7 @@ local function command(input)
         setMode(true)
         if Baganator.CallbackRegistry then Baganator.CallbackRegistry:TriggerEvent("BagShow") end
     elseif cmd=="" then toggleWindow()
-    else message("/lakolist   /lakolist window   /lakolist bank   /lakolist seen   /lakolist status   /lakolist reset") end
+    else message("/lakolist   /lakolist window   /lakolist bank   /lakolist keys b|on|off   /lakolist seen   /lakolist status   /lakolist reset") end
 end
 
 local function init()
@@ -364,7 +395,6 @@ local function init()
             pcall(registry.RegisterCallback,registry,event,queue,engine)
         end
     end
-    if not Baganator then applyKeys() end
 end
 
 for _,event in ipairs({"ADDON_LOADED","PLAYER_LOGIN","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED",

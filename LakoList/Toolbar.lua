@@ -200,6 +200,14 @@ function NS.RefreshTools(f,containers)
     f.tools.restore:SetAlpha(restoreProblem(f.tools.restore) and .48 or 1)
     if not f.showSlots then return end
     containers=containers or NS.Containers(owner,f.isBank)
+    local keyring=Enum.BagIndex.Keyring or KEYRING_CONTAINER or -2
+    if not f.isBank and f.list.category~="Keys" then
+        local shown={}
+        for _,container in ipairs(containers) do
+            if container.id~=keyring then shown[#shown+1]=container end
+        end
+        containers=shown
+    end
     local strip=f.strip
     local cols=math.min(10,#containers)
     for i,b in ipairs(strip.icons) do b:SetShown(i<=cols) end
@@ -212,7 +220,7 @@ function NS.RefreshTools(f,containers)
         local fallback=gameIcons.slots
         if f.isBank and i==1 then fallback=gameIcons.bank
         elseif not f.isBank and d.id==0 then fallback="Interface\\Icons\\INV_Misc_Bag_07"
-        elseif not f.isBank and d.id==(Enum.BagIndex.Keyring or -2) then fallback="Interface\\Icons\\INV_Misc_Key_03" end
+        elseif not f.isBank and d.id==keyring then fallback="Interface\\Icons\\INV_Misc_Key_03" end
         b.icon:SetTexture(d.icon or fallback)
         b.icon:SetAlpha(d.size>0 and 1 or .35)
         b.count:SetText(d.size>0 and (d.used.."/"..d.size) or "-")
