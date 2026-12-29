@@ -1,2 +1,56 @@
 # LakoList
-A compact inventory and bank list for WoW Forever with Syndicator, Baganator and LakoBagRestore integration.
+
+A compact bag and personal bank list for **World of Warcraft Forever**. Find an item by name, see what you need for a raid, and check which character has it without rearranging your bags.
+
+[Download the latest release](https://github.com/Surlako/LakoList/releases/latest) · [Report an issue](https://github.com/Surlako/LakoList/issues) · [Full guide](LakoList/README.txt)
+
+## Install
+
+1. Install and enable **Syndicator** for WoW Forever.
+2. In [Releases](https://github.com/Surlako/LakoList/releases), download the attached archive ending in `-forever.zip`.
+3. Extract the `LakoList` folder into `Interface/AddOns`. Check that `Interface/AddOns/LakoList/LakoList.toc` exists and restart the game.
+4. Type `/lakolist window` for the separate inventory, or click **List** in Baganator.
+
+For WowUp, select the Forever client and use **Get Addons → Install from URL** with `https://github.com/Surlako/LakoList`.
+
+## Using the list
+
+- The backpack shows **New**, **Not in a layout**, **In a layout**, then **Junk**. Click a heading to collapse it. Closing the bag clears New labels you saw.
+- **Empty** stays pinned. Duplicate stacks share a total. A click acts on the first physical stack. The list never sorts physical bag slots.
+- **Restock** shows shortages against the active [LakoBagRestore](https://github.com/Surlako/LakoBagRestore) layout, including zero-stock items. An orange `8/15` means seven more are needed. Restock is a filter and never transfers items.
+- **Yellow shields** identify items from any saved LakoBagRestore layout. LakoList blocks merchant sales through these rows. Gear-set membership alone leaves an item sellable. The shield does not control Baganator's grid, other windows, macros or automated selling.
+- **Item levels and cooldowns** appear next to the relevant items. Hover the gold amount to see a total across visible Syndicator character records.
+- A dark, compact layout uses the EllesmereUI bags font and accent when available. EllesmereUI and its Bags module are optional.
+
+### Search
+
+| Query | Result |
+| --- | --- |
+| `missing potion` | Potions below the selected layout's target |
+| `rare boe ilvl>=50` | Unbound rare bind-on-equip gear of item level 50 or higher |
+| `food` | Food and drink |
+| `set` | Saved gear-set matches for browsing |
+| `protected` | Yellow-shield items in the live backpack |
+| `new` | Newly looted items |
+| `layout` | Saved layout items |
+
+Category and quality words can be combined with names. The separate bank and alt views use Syndicator's last scan, remain read-only and keep their alphabetical order with Junk last. Visit a banker on each character to refresh its bank data.
+
+### Commands
+
+| Command | Action |
+| --- | --- |
+| `/lakolist` | Open the backpack or toggle the integrated list |
+| `/lakolist window` | Toggle the separate backpack |
+| `/lakolist bank` | Toggle the separate personal bank |
+| `/lakolist grid` or `/lakolist list` | Choose a Baganator view |
+| `/lakolist seen` | Clear all New labels |
+| `/lakolist reset` | Reset both window positions |
+| `/lakolist status` | Check add-on version and connection |
+| `/lakolist keys on` or `/lakolist keys off` | Route bag keys when Baganator is disabled |
+
+## Development
+
+The complete add-on is in `LakoList/`. Run `python -m pip install lupa==2.9`, then `python tests/run_tests.py` and `python scripts/package.py`. The Lua 5.1 tests simulate the client. Verify rendering, cooldowns, merchant interactions and combat behavior in WoW before relying on them.
+
+The release workflow checks and packages the add-on when its source changes on main. Bump the TOC version to publish a new release. Existing releases stay intact.

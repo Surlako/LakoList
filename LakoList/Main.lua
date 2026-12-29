@@ -1,0 +1,414 @@
+local addon, NS = ...
+local engine=CreateFrame("Frame")
+local hosts, pending, locked, failed = {},false,false,false
+local dockButton, window, bankWindow, overrides, keyButton
+local function message(s) print("|cff64e2cfLakoList|r  "..s) end
+local function allowed(host)
+    if host.isLive ~= true or not host.lastCharacter then return false end
+    return host.lastCharacter==Syndicator.API.GetCurrentCharacter() and not locked
+        and not InCombatLockdown() and host.ScrollBox:GetWidth()>=185 and host.ScrollBox:GetHeight()>=77
+end
+local function hideDocked()
+    for _,v in pairs(hosts) do v:Hide() end
+end
+local function drawDocked(host,v)
+    if not NS.db.list or failed or not host:IsVisible() or not allowed(host) then
+        v:Hide()
+        return
+    end
+    -- If the original grid needed a scrollbar, paint over its gutter as well.
+    -- No original frame is hidden or resized, so Grid returns the prior state.
+    local gutter=0
+    if host.ScrollBar and host.ScrollBar:IsVisible() then
+        local right,edge=host.ScrollBox:GetRight(),host:GetRight()
+        if right and edge then gutter=math.max(0,edge-right-2) end
+    end
+    if v.gutter~=gutter then
+        v.gutter=gutter
+        v:ClearAllPoints()
+        if gutter>0 then
+            v:SetPoint("TOPLEFT",host.ScrollBox,"TOPLEFT",0,0)
+            v:SetPoint("BOTTOMRIGHT",host.ScrollBox,"BOTTOMRIGHT",gutter,0)
+        else v:SetAllPoints(host.ScrollBox) end
+    end
+    v:SetFrameLevel(host.ScrollBox:GetFrameLevel()+80)
+    v:Show()
+    NS.Rebuild(v,false)
+end
+local function refresh()
+    pending=false
+    if not NS.db or InCombatLockdown() then return end
+    for host,v in pairs(hosts) do
+        if host:IsVisible() then
+            local ok,err = pcall(drawDocked,host,v)
+            if not ok then
+                failed=true
+                v:Hide()
+                message("Grid restored. "..tostring(err))
+            end
+            if dockButton then
+                dockButton.text:SetText(v:IsVisible() and "Grid" or "List")
+                dockButton:SetEnabled(allowed(host) and not failed)
+            end
+        end
+    end
+    if window and window:IsVisible() then
+        NS.Rebuild(window.list,false)
+    end
+    if bankWindow and bankWindow:IsVisible() then
+        NS.Rebuild(bankWindow.list,false)
+    end
+end
+local function queue()
+    if pending or not NS.db then return end
+    pending=true
+    C_Timer.After(0,refresh)
+end
+
+local function watchBackpack(view)
+    -- Saving a layout need not change any physical slot. Only compare the
+    -- snapshot references while a live list is on screen.
+    local elapsed,cooldown=0,0
+    view:SetScript("OnUpdate",function(self,delta)
+        cooldown=cooldown+delta
+        if cooldown>=.2 then cooldown=0; NS.TickCooldowns(self) end
+        elapsed=elapsed+delta
+        if elapsed<.4 then return end
+        elapsed=0
+        if not self.readOnly and not InCombatLockdown() and self.layoutRevision~=NS.LayoutRevision() then
+            queue()
+        end
+    end)
+end
+
+local function closedBackpack(view)
+    if InCombatLockdown() then return end
+    view.latest=0
+    if window and window.list~=view and window:IsVisible() and not window.list.readOnly then return end
+    for _,other in pairs(hosts) do
+        if other~=view and other:IsVisible() then return end
+    end
+    NS.ClearSeenLoot(false)
+end
+
+local function attach(details)
+    NS.AttachDockTools(details)
+    if details.regionType~="ButtonFrame" then return end
+    local backpack=false
+    for _,tag in ipairs(details.tags or {}) do if tag=="backpack" then backpack=true end end
+    local host=details.region
+    if not backpack or hosts[host] or not (host.ScrollBox and host.SearchWidget) then return end
+    local view=NS.NewList(host,host)
+    hosts[host]=view
+    watchBackpack(view)
+    view:SetAllPoints(host.ScrollBox)
+    view.search=host.SearchWidget.SearchBox
+    host:HookScript("OnShow",queue)
+    host:HookScript("OnHide",function()
+        view:Hide()
+        view.hovered=nil
+        closedBackpack(view)
+    end)
+    host.ScrollBox:HookScript("OnSizeChanged",queue)
+    if view.search then view.search:HookScript("OnTextChanged",queue) end
+    if host.UpdateForCharacter then
+        hooksecurefunc(host,"UpdateForCharacter",function(_,character,isLive)
+            if not isLive or character~=Syndicator.API.GetCurrentCharacter() then view:Hide() end
+            queue()
+        end)
+    end
+    queue()
+end
+
+local function setMode(list)
+    if InCombatLockdown() then return end
+    NS.db.list=list
+    failed=false
+    if not list then hideDocked() end
+    refresh()
+end
+
+local function integrate()
+    local api=Baganator and Baganator.API
+    local skins=api and api.Skins
+    if not (skins and skins.GetAllFrames and skins.RegisterListener and api.RegisterRegion) then return end
+    local staging=CreateFrame("Frame",nil,UIParent)
+    staging:Hide()
+    dockButton=NS.Control(staging,"List",function()
+        setMode(not NS.db.list)
+    end)
+    dockButton:SetSize(39,18)
+    dockButton.text:SetTextColor(unpack(NS.Style.accent))
+    dockButton:Show()
+    api.RegisterRegion("LakoList","lakolist","backpack","bottom_left",dockButton)
+    skins.RegisterListener(attach)
+    local frames=skins.GetAllFrames()
+    for i=1,#frames do attach(frames[i]) end
+    local registry=Baganator.CallbackRegistry
+    if registry then
+        local function listen(event,fn)
+            -- Skip events missing on older Baganator releases.
+            pcall(registry.RegisterCallback,registry,event,fn,engine)
+        end
+        for _,event in ipairs({"ViewComplete","SearchMonitorComplete","BackpackFrameChanged","ItemLockUpdate"}) do
+            listen(event,queue)
+        end
+        listen("LockItemsModeStart",function() locked=true; hideDocked(); queue() end)
+        listen("LockItemsModeFinish",function() locked=false; queue() end)
+        listen("CharacterSelect",function(_,key)
+            if key~=Syndicator.API.GetCurrentCharacter() then hideDocked() end
+            queue()
+        end)
+    end
+    if api.RequestLayoutUpdate then api.RequestLayoutUpdate() end
+end
+
+-- Standalone mode. No Baganator globals, profiles or saved key bindings are
+-- edited. Both modes use the same search and compact list.
+local toggleBank
+local function defaultPosition(f)
+    f:ClearAllPoints()
+    f:SetPoint("CENTER",UIParent,"CENTER",f.isBank and -288 or 288,20)
+end
+local function createWindow(isBank)
+    local frameName=isBank and "LakoListBank" or "LakoListInventory"
+    local xKey,yKey="x","y"
+    if isBank then xKey,yKey="bankX","bankY" end
+    local f=CreateFrame("Frame",frameName,UIParent)
+    f.isBank=isBank
+    f:SetToplevel(true)
+    f:Hide()
+    f:SetSize(566,520)
+    f:SetFrameStrata("HIGH")
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    if NS.db[xKey] and NS.db[yKey] then
+        f:SetPoint("CENTER",UIParent,"BOTTOMLEFT",NS.db[xKey],NS.db[yKey])
+    else defaultPosition(f) end
+    f:SetScript("OnDragStart",function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop",function(self)
+        self:StopMovingOrSizing()
+        NS.db[xKey],NS.db[yKey]=self:GetCenter()
+    end)
+    table.insert(UISpecialFrames,frameName)
+    NS.Style.Window(f)
+    f.title=NS.Label(f,"GameFontNormal","CENTER")
+    local usage=NS.Label(f,"GameFontHighlightSmall","RIGHT",NS.Style.muted)
+    usage:SetPoint("TOPRIGHT",f,"TOPRIGHT",-42,-13)
+    local close=NS.Control(f,"X",function() f:Hide() end)
+    close:SetPoint("TOPRIGHT",f,"TOPRIGHT",-6,-7)
+    close:SetSize(30,27)
+    local search=CreateFrame("EditBox",nil,f)
+    search:SetPoint("TOPLEFT",f,"TOPLEFT",10,-38)
+    search:SetSize(546,28)
+    search:SetFontObject(GameFontHighlight)
+    NS.Style.Font(search,13)
+    search:SetTextInsets(10,30,0,0)
+    search:SetMaxLetters(120)
+    search:SetAutoFocus(false)
+    NS.Fill(search,"BACKGROUND",.023,.026,.031)
+    local placeholder=NS.Label(search,"GameFontHighlight","LEFT",NS.Style.muted)
+    placeholder:SetText(isBank and "Search bank" or "Search bags    ·    rare, boe, potion, missing, ilvl>=50")
+    search:HookScript("OnEnter",function(self)
+        GameTooltip:SetOwner(self,"ANCHOR_TOP")
+        GameTooltip:AddLine("Search by name or combine filters",unpack(NS.Style.accent))
+        GameTooltip:AddLine("rare boe     •     potion     •     food     •     gear ilvl>=50",1,1,1)
+        if not isBank then GameTooltip:AddLine("new     •     protected     •     set     •     layout     •     missing",1,1,1) end
+        GameTooltip:Show()
+    end)
+    search:HookScript("OnLeave",function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
+    placeholder:SetPoint("LEFT",search,"LEFT",10,0)
+    search:SetScript("OnTextChanged",function(self)
+        placeholder:SetShown(self:GetText()=="")
+        queue()
+    end)
+    search:SetScript("OnEscapePressed",function(self) self:SetText(""); self:ClearFocus() end)
+    search:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
+    local reset=NS.Control(f,"x",function() search:SetText(""); search:ClearFocus() end)
+    reset:SetPoint("RIGHT",search,"RIGHT",-2,0)
+    reset:SetSize(24,22)
+    reset:SetFrameLevel(search:GetFrameLevel()+2)
+    f.list=NS.NewList(f)
+    f.list:SetSize(546,444)
+    f.list.usage=usage
+    f.list:SetPoint("TOPLEFT",f,"TOPLEFT",10,-72)
+    f.list.search=search
+    f.list.window=f
+    f.list.bank=isBank
+    if not isBank then watchBackpack(f.list) end
+    NS.MakeToolbar(f,toggleBank)
+    f.list:Show()
+    f:SetScript("OnShow",function()
+        NS.Rebuild(f.list,false)
+        if isBank and window then window.tools.bank.selected:Show() end
+    end)
+    f:SetScript("OnHide",function()
+        f.picker:Hide()
+        search:ClearFocus()
+        f.list.hovered=nil
+        if not isBank then closedBackpack(f.list) end
+        if isBank and window then window.tools.bank.selected:Hide() end
+    end)
+    if isBank then NS.bankWindow=f else NS.window=f end
+    return f
+end
+
+toggleBank=function(owner)
+    if InCombatLockdown() then return end
+    local current=Syndicator.API.GetCurrentCharacter()
+    owner=owner or current
+    if not bankWindow then bankWindow=createWindow(true) end
+    local view=bankWindow.list
+    local changed=(view.owner or current)~=owner
+    if bankWindow:IsShown() and not changed then bankWindow:Hide(); return end
+    if changed then
+        bankWindow.picker:Hide()
+        if owner==current then view.owner=nil else view.owner=owner end
+        view.category,view.offset="All",0
+        view.search:SetText("")
+        view.search:ClearFocus()
+    end
+    if bankWindow:IsShown() then NS.Rebuild(view,true) else bankWindow:Show() end
+    bankWindow:Raise()
+end
+
+local function toggleWindow()
+    if InCombatLockdown() then return end
+    if window and window:IsVisible() then window:Hide(); return end
+    if ContainerFrame_AllowedToOpenBags and not ContainerFrame_AllowedToOpenBags() then return end
+    if not window then window=createWindow(false) end
+    window.tools.bank.selected:SetShown(bankWindow and bankWindow:IsShown() or false)
+    window:Show()
+    window:Raise()
+end
+
+local changingKeys=false
+local function applyKeys()
+    if Baganator or changingKeys or InCombatLockdown() or not SetOverrideBindingClick then return end
+    changingKeys=true
+    if not keyButton then
+        overrides=CreateFrame("Frame",nil,UIParent)
+        keyButton=CreateFrame("Button","LakoListToggleButton",UIParent)
+        keyButton:RegisterForClicks("AnyUp")
+        keyButton:SetScript("OnClick",function()
+            if IsAnyBagOpen and IsAnyBagOpen() and CloseAllBags then CloseAllBags(); return end
+            toggleWindow()
+        end)
+    end
+    ClearOverrideBindings(overrides)
+    if NS.db.keys then
+        for _,command in ipairs({"TOGGLEBACKPACK","OPENALLBAGS"}) do
+            for _,key in ipairs({GetBindingKey(command)}) do
+                SetOverrideBindingClick(overrides,false,key,keyButton:GetName(),"LeftButton")
+            end
+        end
+    end
+    changingKeys=false
+end
+
+local function command(input)
+    local cmd=strtrim(input or ""):lower()
+    if InCombatLockdown() then message("Available out of combat."); return end
+    if cmd=="reset" then
+        NS.db.x,NS.db.y=nil,nil
+        NS.db.bankX,NS.db.bankY=nil,nil
+        if window then defaultPosition(window) end
+        if bankWindow then defaultPosition(bankWindow) end
+        queue()
+    elseif cmd=="keys on" or cmd=="keys off" then
+        if Baganator then message("Baganator already handles bag keys."); return end
+        NS.db.keys=cmd=="keys on"
+        applyKeys()
+        message(NS.db.keys and "Bag keys open LakoList." or "Normal bag keys restored.")
+    elseif cmd=="window" then toggleWindow()
+    elseif cmd=="seen" then NS.ClearSeenLoot(true); queue()
+    elseif cmd=="bank" then
+        if bankWindow and bankWindow:IsShown() then bankWindow:Hide()
+        else toggleBank(window and window:IsVisible() and window.list.owner or nil) end
+    elseif cmd=="grid" and dockButton then setMode(false)
+    elseif cmd=="list" and dockButton then setMode(true)
+    elseif cmd=="status" then
+        local n=0
+        for _ in pairs(hosts) do n=n+1 end
+        message(("0.6.0   %s   %d backpack frames   Syndicator %s"):format(
+            dockButton and (NS.db.list and "List" or "Grid") or "Standalone",n,
+            Syndicator.API.IsReady() and "ready" or "loading"))
+    elseif cmd=="" and dockButton then
+        if failed or not next(hosts) then toggleWindow(); return end
+        for host,v in pairs(hosts) do
+            if host:IsVisible() then setMode(not v:IsVisible()); return end
+        end
+        setMode(true)
+        if Baganator.CallbackRegistry then Baganator.CallbackRegistry:TriggerEvent("BagShow") end
+    elseif cmd=="" then toggleWindow()
+    else message("/lakolist   /lakolist window   /lakolist bank   /lakolist seen   /lakolist status   /lakolist reset") end
+end
+
+local function init()
+    if NS.db then return end
+    LakoListDB=type(LakoListDB)=="table" and LakoListDB or {}
+    NS.db=LakoListDB
+    if NS.db.list==nil then NS.db.list=true end
+    NS.Style.Init()
+    NS.db.collapsed=type(NS.db.collapsed)=="table" and NS.db.collapsed or {}
+    NS.views=hosts
+    SLASH_LAKOLIST1="/lakolist"
+    SlashCmdList.LAKOLIST=command
+    NS.StartLootTracking(queue)
+    integrate()
+    local registry=Syndicator.CallbackRegistry
+    if registry and registry.RegisterCallback then
+        for _,event in ipairs({"BagCacheUpdate","Ready","CharacterDeleted"}) do
+            pcall(registry.RegisterCallback,registry,event,queue,engine)
+        end
+    end
+    if not Baganator then applyKeys() end
+end
+
+for _,event in ipairs({"ADDON_LOADED","PLAYER_LOGIN","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED",
+    "BAG_UPDATE_DELAYED","BAG_UPDATE_COOLDOWN","ITEM_LOCK_CHANGED","GET_ITEM_INFO_RECEIVED",
+    "PLAYER_EQUIPMENT_CHANGED","UPDATE_BINDINGS","PLAYER_MONEY"}) do engine:RegisterEvent(event) end
+for _,event in ipairs({"EQUIPMENT_SETS_CHANGED","EQUIPMENT_SWAP_FINISHED"}) do
+    pcall(engine.RegisterEvent,engine,event)
+end
+engine:SetScript("OnEvent",function(_,event,arg,success)
+    if event=="ADDON_LOADED" then
+        if arg==addon then init(); engine:UnregisterEvent("ADDON_LOADED") end
+        return
+    end
+    if event=="PLAYER_LOGIN" then init(); applyKeys(); queue(); return end
+    if not NS.db then return end
+    if event=="PLAYER_REGEN_DISABLED" then
+        hideDocked()
+        if window then window:Hide() end
+        if bankWindow then bankWindow:Hide() end
+        if dockButton then dockButton:Disable(); dockButton.text:SetText("List") end
+        return
+    end
+    if InCombatLockdown() then return end
+    if event=="PLAYER_REGEN_ENABLED" then applyKeys(); queue(); return end
+    if event=="UPDATE_BINDINGS" then applyKeys(); return end
+    if event=="BAG_UPDATE_COOLDOWN" then
+        local function updateTimers(view)
+            if view:IsVisible() and not view.readOnly then
+                NS.Draw(view)
+            end
+        end
+        if window then updateTimers(window.list) end
+        for _,v in pairs(hosts) do updateTimers(v) end
+        return
+    end
+    if event=="GET_ITEM_INFO_RECEIVED" then
+        if not success then return end
+        if window and window:IsVisible() and window.list.missing and window.list.missing[arg] then queue() end
+        if bankWindow and bankWindow:IsVisible() and bankWindow.list.missing and bankWindow.list.missing[arg] then queue() end
+        for _,v in pairs(hosts) do
+            if v:IsVisible() and v.missing and v.missing[arg] then queue() end
+        end
+        return
+    end
+    if (window and window:IsVisible()) or (bankWindow and bankWindow:IsVisible()) then queue(); return end
+    for _,v in pairs(hosts) do if v:IsVisible() then queue(); return end end
+end)

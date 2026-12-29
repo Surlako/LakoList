@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: LakoList
+## Author: Lako
+## Notes: Compact inventory, layout protection, restock tracking and Syndicator counts. /lakolist
+## Version: 0.6.0
+## Dependencies: Syndicator
+## OptionalDeps: Baganator, LakoBagRestore, EllesmereUI
+## SavedVariablesPerCharacter: LakoListDB
+## IconTexture: Interface\Icons\INV_Misc_Bag_08
+## Category-enUS: Inventory
+
+Rows.lua
+Storage.lua
+Inventory.lua
+Search.lua
+LayoutItems.lua
+Protection.lua
+Loot.lua
+Style.lua
+Details.lua
+List.lua
+Toolbar.lua
+DockTools.lua
+Main.lua
