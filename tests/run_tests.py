@@ -10,6 +10,7 @@ scenarios = {
     "restock": [""],
     "protection": [""],
     "preview": [""],
+    "categories": ["standalone", "baganator"],
     "bindings": ["standalone", "baganator", "opted-out", "opted-in"],
     "integration": ["standalone", "baganator", "category"],
 }

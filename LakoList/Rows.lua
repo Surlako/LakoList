@@ -3,10 +3,11 @@ local _, NS = ...
 -- Sort the display only. Each row keeps the first matching live item as its
 -- click target. Never substitute the displayed total for its actual count.
 local function displayKey(stack)
+    local original=stack.autoCategory or stack.category
     if stack.maxStack and stack.maxStack > 1 then
         return tostring(stack.id) .. "/" .. stack.name
             .. (stack.bound and ":bound" or ":loose")
-            .. (stack.category=="Junk" and ":poor" or stack.category=="Keys" and ":key" or "")
+            .. (original=="Junk" and ":poor" or original=="Keys" and ":key" or "")
             .. (stack.layoutKey or "") .. (stack.absent and ":absent" or "")
     end
 end
@@ -55,6 +56,31 @@ function NS.Rows(stacks)
 end
 
 NS.CategoryNames = {"All", "Gear", "Consumables", "Reagents", "Keys", "Misc", "Junk"}
+
+-- A saved preference follows an item ID across slots and snapshots. Keep
+-- the game classification for equipment lookups, key safety and stack IDs.
+local assignable={}
+for _,name in ipairs(NS.CategoryNames) do
+    if name~="All" then assignable[name]=true end
+end
+function NS.ApplyCategory(item)
+    local auto=item.category
+    item.autoCategory=auto
+    local saved=NS.db and NS.db.categoryOverrides
+    local choice=saved and saved[item.id]
+    if auto~="Keys" and assignable[choice] then
+        item.category=choice
+        item.manualCategory=choice
+    end
+end
+
+function NS.SetCategory(item,choice)
+    if InCombatLockdown() or item.autoCategory=="Keys" or not item.id then return end
+    if choice=="Automatic" then choice=nil
+    elseif not assignable[choice] then return end
+    NS.db.categoryOverrides[item.id]=choice
+    NS.QueueRefresh()
+end
 
 -- Build All separately so a search or a New/layout marker can never
 -- surface a key outside Keys. Keep the existing sort order in both lists.

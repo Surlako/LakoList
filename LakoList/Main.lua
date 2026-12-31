@@ -64,6 +64,7 @@ local function queue()
     pending=true
     C_Timer.After(0,refresh)
 end
+NS.QueueRefresh=queue
 
 local function watchBackpack(view)
     -- Saving a layout need not change any physical slot. Only compare the
@@ -377,7 +378,7 @@ local function command(input)
     elseif cmd=="status" then
         local n=0
         for _ in pairs(hosts) do n=n+1 end
-        message(("0.7.0   %s   %d backpack frames   Syndicator %s"):format(
+        message(("0.8.0   %s   %d backpack frames   Syndicator %s"):format(
             dockButton and (NS.db.list and "List" or "Grid") or "Standalone",n,
             Syndicator.API.IsReady() and "ready" or "loading"))
     elseif cmd=="" and dockButton then
@@ -398,6 +399,7 @@ local function init()
     if NS.db.list==nil then NS.db.list=true end
     NS.Style.Init()
     NS.db.collapsed=type(NS.db.collapsed)=="table" and NS.db.collapsed or {}
+    NS.db.categoryOverrides=type(NS.db.categoryOverrides)=="table" and NS.db.categoryOverrides or {}
     NS.views=hosts
     SLASH_LAKOLIST1="/lakolist"
     SlashCmdList.LAKOLIST=command

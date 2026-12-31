@@ -24,6 +24,7 @@ function Frame:Hide() if self.shown then self.shown=false; self:Run("OnHide") en
 function Frame:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
 function Frame:IsShown() return self.shown end
 function Frame:SetAllPoints(target) self.anchor=target end
+function Frame:SetHitRectInsets(...) self.insets={...} end
 function Frame:SetFrameLevel(level) self.level=level end
 function Frame:GetFrameLevel() return self.level end
 function Frame:RegisterForClicks(...) self.clicks={...} end
@@ -118,8 +119,12 @@ eq(entries[10].count,5)
 eq(entries[12].protected,true,"poor layout item")
 local test=scan()
 test[4].cached=true
+test[6].autoCategory,test[6].category="Gear","Misc"
+test[7].autoCategory,test[7].category="Gear","Reagents"
 ns.MarkGearSets(test)
 eq(test[4].inSet,false,"snapshot has no set")
+eq(test[6].setNames[1],"Dance","ItemRack still finds reassigned gear")
+eq(test[7].setNames[1],"Farm","EqManager still finds reassigned gear")
 test[10].marker={serial=1}
 ns.MarkLayoutItems(test)
 eq(ns.Rows(test)[1].protected,true,"new layout entry stays protected")

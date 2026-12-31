@@ -16,6 +16,7 @@ For WowUp, select the Forever client and use **Get Addons → Install from URL**
 ## Using the list
 
 - **B** works with or without Baganator. LakoList leaves other actions assigned to B alone and never changes your saved WoW bindings. If you previously opted out of bag shortcuts, use `/lakolist keys b` to enable the new default.
+- **Change category** with the small arrow at the right of an item. A mint arrow marks a manual choice. Select **Automatic** to restore the category shown beside it. Each choice is saved for the logged-in character and applies to all copies of that item in bags, bank, alt previews and Restock.
 - **Keys** is the only category that shows keys, including newly looted and grey keys. Select it before searching for keys in bags, banks or other characters' inventories. A key carried in a regular bag still uses its physical slot.
 - The backpack shows **New**, **Not in a layout**, **In a layout**, then **Junk**. Click a heading to collapse it. Closing the bag clears New labels you saw.
 - **Empty** stays pinned. Matching stacks share a total. Click the **quantity** to show or hide individual stacks, then use an indented row to act on that stack. The main row still acts on the first stack. The list never sorts physical bag slots.
@@ -23,6 +24,8 @@ For WowUp, select the Forever client and use **Get Addons → Install from URL**
 - **Yellow shields** identify items from any saved LakoBagRestore layout. LakoList blocks merchant sales through these rows. Gear-set membership alone leaves an item sellable. The shield does not control Baganator's grid, other windows, macros or automated selling.
 - **Item levels and cooldowns** appear beside the relevant items. Hover the gold amount to see a total across visible Syndicator character records. Click it to pin the breakdown.
 - The standalone window uses a fixed charcoal and mint theme. LakoList includes its fonts and toolbar icons. EllesmereUI and Baganator are optional.
+
+You can move a regular item into **Keys** and change it back from that tab. Detected keys and keyring items stay in **Keys**. Assigning **Junk** changes the list only. It never sells the item, flags it for a vendor or changes layout protection.
 
 ### Search
 

@@ -1,12 +1,10 @@
-Press **B** outside combat or use `/lakolist window` to open the redesigned backpack. The standalone bank uses the same styling.
+Click the **arrow** beside an item and choose a category. The arrow turns mint when you’ve made a manual choice. Choose **Automatic** to undo it.
 
-- The 566 × 520 window includes a mint toolbar, search icon, category counts, alternating item rows, collapsible headings and an aligned footer. Fonts and icons are bundled.
-- Click a **quantity** to expand matching stacks. Each indented row targets its own stack. Saved-layout protection also applies to the expanded rows.
-- Click **gold** to pin the character breakdown. Open **Bag slots** without moving the list.
-- Keys remain exclusive to **Keys**. The bank and other characters' inventories remain read-only.
+- The logged-in character’s choices apply to all copies of an item, including new loot, expanded stacks, bank and alt previews, and Restock.
+- Sidebar counts and category searches update with your choices. Click the quantity to expand a stack as usual.
+- Items you put in **Keys** are visible only there. Detected keys stay in **Keys**.
+- Assigning **Junk** only changes the list. It never moves, sells or flags items and leaves saved-layout protection intact.
 
-**Syndicator** is required. Install **LakoBagRestore** for saved layouts, restock targets and layout protection. Baganator and EllesmereUI are optional.
+Replace the `LakoList` folder in `Interface/AddOns` with the one from the attached `-forever.zip` and restart WoW. **Syndicator** is required. Baganator, EllesmereUI and LakoBagRestore are optional.
 
-Replace the entire `LakoList` folder in `Interface/AddOns` with the one from the attached `-forever.zip` and restart WoW. The new fonts and icons need to be present at startup.
-
-The release was tested in a Lua 5.1 simulation. Live WoW rendering and interactions still need in-game verification.
+Tested in a Lua 5.1 simulation. Live WoW rendering and interactions still need in-game verification.

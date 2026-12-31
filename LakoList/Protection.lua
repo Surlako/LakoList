@@ -55,7 +55,8 @@ function NS.MarkGearSets(items)
             end
             local bgr=item.source and item.source.BGR
             if bgr and item.id==bgr.itemID then addBagSets(names,bgr.setInfo) end
-            if item.link and (item.category=="Gear" or item.category=="Junk") then
+            local original=item.autoCategory or item.category
+            if item.link and (original=="Gear" or original=="Junk") then
                 if type(eq)=="table" then addBagSets(names,query(eq.GetSetsForItem,eq,item.link)) end
                 local ref=type(rack)=="table" and query(ItemRack.GetIRString,item.link)
                 if ref then
@@ -186,6 +187,7 @@ local function setVendor(row,button,entry,open)
     end
     guard=guard or makeGuard(button,row)
     guard:SetFrameLevel(button:GetFrameLevel()+3)
+    guard:SetHitRectInsets(0,row.categoryInset or 0,0,0)
     guard:Show()
 end
 

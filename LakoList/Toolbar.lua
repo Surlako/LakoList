@@ -6,6 +6,8 @@ local function menus(f,keep)
     if f.picker~=keep then f.picker:Hide() end
     if f.strip~=keep then f.strip:Hide() end
     if f.list.gold.panel~=keep then f.list.gold.panel:Hide() end
+    local category=f.list.categoryMenu
+    if category and category~=keep then category:Hide() end
 end
 NS.HideMenus=menus
 
@@ -223,16 +225,17 @@ local function toggleSlots(f)
     NS.RefreshTools(f)
 end
 
-local function outside(panel,button)
+function NS.CloseOutside(panel,button)
     panel:HookScript("OnShow",function(self)
         local ok,result=pcall(self.RegisterEvent,self,"GLOBAL_MOUSE_DOWN")
         self.tracking=ok and result~=false
     end)
     panel:HookScript("OnHide",function(self)
-        if self.tracking then self:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
+        if self.tracking then self:UnregisterEvent("GLOBAL_MOUSE_DOWN"); self.tracking=nil end
     end)
     panel:SetScript("OnEvent",function(self)
-        if not self:IsMouseOver() and not button:IsMouseOver() then self:Hide() end
+        local anchor=button or self.anchor
+        if not self:IsMouseOver() and not (anchor and anchor:IsMouseOver()) then self:Hide() end
     end)
 end
 
@@ -276,7 +279,7 @@ function NS.MakeToolbar(f,openBank)
     strip.empty:SetPoint("BOTTOM",strip,"BOTTOM",0,15)
     f.strip=strip
     makePicker(f)
-    outside(strip,tools.slots)
-    outside(f.picker,tools.character)
+    NS.CloseOutside(strip,tools.slots)
+    NS.CloseOutside(f.picker,tools.character)
     f.list.search:HookScript("OnEditFocusGained",function() menus(f) end)
 end

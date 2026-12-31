@@ -289,7 +289,8 @@ local function displayButton(view,row,item,x,iconSize)
     -- Extend the native item's hit area over the row. Its click, drag,
     -- modified-click, tooltip and split handlers stay with the template.
     local pad = math.max(0,(view.step-iconSize-2)/2)
-    b:SetHitRectInsets(-x/scale, -math.max(0,view.width-x-iconSize-(view.maxOffset>0 and 5 or 0))/scale, -pad/scale, -pad/scale)
+    local inset=math.max(row.categoryInset,view.maxOffset>0 and 5 or 0)
+    b:SetHitRectInsets(-x/scale, -math.max(0,view.width-x-iconSize-inset)/scale, -pad/scale, -pad/scale)
     if view.useBGR then
         if row.stamp ~= view.stamp or row.oldLink ~= item.link then
             b:UpdateTextures()
@@ -405,7 +406,6 @@ end
 -- own physical button, including the first stack in an expanded group.
 local function stackToggle(row)
     local button=CreateFrame("Button",nil,row)
-    button:SetPoint("RIGHT",row,"RIGHT",-6,0)
     button:EnableMouseWheel(true)
     button.ownerList=row.view
     button:SetScript("OnMouseWheel",wheel)
@@ -453,8 +453,9 @@ local function paint(view,row,entry,top)
     S.Font(row.title,(compact or entry.part) and 12 or 14)
     row.tile:SetPoint("LEFT",row,"LEFT",x-1,0)
     row.tile:SetSize(size+2,size+2)
-    if item.category=="Gear" then S.Color(row.tile,color)
+    if item.autoCategory=="Gear" then S.Color(row.tile,color)
     else row.tile:SetColorTexture(71/255,74/255,78/255,1) end
+    row.categoryInset=NS.PaintCategoryButton(row,compact,step,top,wheel)
     if item.cached then
         row.preview:SetPoint("LEFT",row,"LEFT",x,0)
         row.preview:SetSize(size,size)
@@ -466,7 +467,8 @@ local function paint(view,row,entry,top)
     end
     NS.StartCooldown(row,item)
     local start=x+size+9
-    local right=w-(compact and 7 or 11)
+    local edge=math.max(6,row.categoryInset)
+    local right=w-edge-(compact and 1 or 5)
     local amount=""
     local level=false
     row.qty:SetTextColor(unpack(light))
@@ -488,6 +490,7 @@ local function paint(view,row,entry,top)
         if entry.stacks then
             local toggle=row.expand or stackToggle(row)
             toggle:SetFrameLevel((row.button or row):GetFrameLevel()+6)
+            toggle:SetPoint("RIGHT",row,"RIGHT",-edge,0)
             toggle:SetSize(width+(compact and 2 or 6),step-2)
             toggle:Show()
         end
@@ -587,6 +590,7 @@ function NS.Draw(view)
 end
 
 function NS.Scroll(view,offset)
+    if view.categoryMenu then view.categoryMenu:Hide() end
     view.offset=math.floor(offset+.5)
     NS.Draw(view)
 end
@@ -594,6 +598,7 @@ end
 function NS.Rebuild(view,reset)
     if not view:IsVisible() or InCombatLockdown() then return end
     local q=view.search and view.search:GetText() or ""
+    if view.categoryMenu and (q~=view.query or reset) then view.categoryMenu:Hide() end
     if q~=view.query or reset then view.offset=0; view.searchCollapsed={} end
     view.query=q
     view.readOnly=view.bank or (view.owner and view.owner~=Syndicator.API.GetCurrentCharacter()) or false

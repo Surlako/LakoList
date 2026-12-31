@@ -154,7 +154,7 @@ local function absentItem(record,missingIDs)
         end
     end
     if not quality or quality<0 then quality=saved.quality or 1 end
-    return {
+    local item={
         id=id,key="missing:"..record.key,layoutKey=record.key,link=link,
         name=link:match("%[(.-)%]") or name or ("Item #"..id),
         category=NS.CategoryFor and NS.CategoryFor(0,class,sub,equip,crafting,quality) or "Misc",
@@ -162,6 +162,8 @@ local function absentItem(record,missingIDs)
         maxStack=stack or saved.maxStack or 1,count=0,absent=true,cached=true,
         inLayout=true,layoutNames=record.names,target=record.target,carried=0,shortage=record.target,
     }
+    NS.ApplyCategory(item)
+    return item
 end
 
 -- Each matching stack stays intact, even when the saved amount has changed.

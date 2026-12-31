@@ -27,6 +27,7 @@ C_Item={
     end
 }
 NS.CategoryFor=function(bag,class,sub) return class==0 and "Consumables" or "Misc" end
+assert(loadfile(dir.."/Rows.lua"))("LakoList",NS)
 assert(loadfile(dir.."/LayoutItems.lua"))("LakoList",NS)
 local function entry(id,count,bag,slot,guid,adjust)
     return {link=link(id,adjust),key="item:"..id..(adjust and ":"..adjust or ""),

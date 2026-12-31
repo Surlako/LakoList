@@ -111,6 +111,7 @@ function NS.Scan(host, query, owner, bank)
             icon=raw.iconFileID or raw.iconTexture or icon or 134400, locked=raw.isLocked,
             bound=raw.isBound, readable=raw.isReadable, source=source,
         }
+        NS.ApplyCategory(item)
         if class==(classes.Weapon or 2) or class==(classes.Armor or 4)
             or (class==(classes.Profession or 19) and equip and equip~="") then
             local detailed=C_Item.GetDetailedItemLevelInfo or GetDetailedItemLevelInfo

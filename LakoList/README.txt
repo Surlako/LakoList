@@ -1,4 +1,4 @@
-LakoList 0.7.0  |  WoW Forever 1.60.1
+LakoList 0.8.0  |  WoW Forever 1.60.1
 
 Install or update
 Extract the LakoList folder into Interface/AddOns, replacing the older
@@ -6,10 +6,10 @@ LakoList folder if installed. Check for Interface/AddOns/LakoList/LakoList.toc.
 Enable Syndicator and LakoList. Restart the game after installing the new
 fonts and icons. Baganator and EllesmereUI are optional.
 
-What changed in 0.7.0
-The standalone backpack and bank now use the compact mint and charcoal
-design. Click the quantity to inspect individual stacks. Click the gold
-amount to keep the account breakdown visible. Bag slots open in a menu.
+What changed in 0.8.0
+Click the arrow on the right of an item to choose its category. A mint
+arrow marks a manual choice. Select Automatic to restore the category
+shown next to it. Click the quantity to expand stacks as usual.
 
 Opening your bags
 Press B out of combat to open the compact LakoList backpack. Press B again
@@ -66,7 +66,7 @@ appears once, in the first applicable section below.
   New               Fresh loot, most recent first, with a small New label
   Not in a layout   Other regular items, A-Z
   In a layout       Items from any of your saved layouts, A-Z
-  Junk              Grey items, A-Z
+  Junk              Items in the Junk category, A-Z
 
 New takes precedence even for grey items and saved gear. A newly looted
 stack updates the existing total. Hovering leaves the row in place.
@@ -83,7 +83,7 @@ Empty sections are hidden. Without saved layouts, the normal items stay
 together between New and Junk.
 
 Only the live backpack uses these sections. The bank and cached characters
-retain their A-Z order with grey items below the Junk divider.
+retain their A-Z order with the Junk category last.
 Click any section heading to fold or expand it. Search temporarily reveals
 matches and preserves the sections you folded.
 
@@ -119,9 +119,18 @@ Choose List to use the integrated version within Baganator. Sorting only
 changes the display. Your actual bag and bank slots stay in place.
 
 Category sidebar
-Choose a category on the left. The add-on assigns each item automatically
-using its game data. Only Keys shows keyring items and key-class items.
-This applies to the backpack, bank and other characters' inventories.
+Choose a category on the left. Assignments are automatic by default.
+Your choices are saved per logged-in character and item ID. They apply to
+all copies, including future loot, bank and alt previews and restock rows.
+You can change a category in any of these views. The item stays in its
+original slot. Your choice updates the counts and category search filters.
+If you change an item while filtering by its old category, look for it in
+the new tab. All is a combined view and cannot be assigned.
+
+You can put an item into Keys. Open Keys to find it and change it back.
+Detected keys and keyring items always stay in Keys and have no arrow.
+
+Default categories
 
 All           Matching items except keys, in section order
 Gear          Weapons, armor, jewelry, trinkets and equippable profession gear
@@ -131,9 +140,10 @@ Keys          Keyring contents and key-class items carried in other bags
 Misc          Other regular items, including recipes and most quest items
 Junk          Grey (poor-quality) items except keys
 
-The Junk tab includes grey items even while they have a New label.
-Junk is based on item quality. Custom vendor flags leave the list order
-unchanged. Choosing Junk only filters the view. It never sells items.
+Junk includes assigned items even while they have a New label. Choosing
+Junk never sells an item, changes vendor flags or removes its protection.
+Search for poor to find grey items regardless of your category choices
+within the current tab.
 
 The numbers beside the categories count matching rows after merging stacks.
 Switching categories keeps your search. Clear it to see the full category.

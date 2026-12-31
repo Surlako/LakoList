@@ -115,16 +115,7 @@ local function makePanel(g)
     p.more=NS.Label(p,"GameFontHighlightSmall","LEFT",S.muted)
     p.more:SetPoint("BOTTOMLEFT",p,"BOTTOMLEFT",11,10)
     p:SetScript("OnClick",function(self) self:Hide() end)
-    p:SetScript("OnEvent",function(self)
-        if not self:IsMouseOver() and not g:IsMouseOver() then self:Hide() end
-    end)
-    p:SetScript("OnShow",function(self)
-        local ok,result=pcall(self.RegisterEvent,self,"GLOBAL_MOUSE_DOWN")
-        self.tracking=ok and result~=false
-    end)
-    p:SetScript("OnHide",function(self)
-        if self.tracking then self:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
-    end)
+    NS.CloseOutside(p,g)
 end
 
 local restockEdge,restockBase,restockHighlight=S.rgb("345d51"),S.rgb("0d211d"),S.rgb("184136")
@@ -154,7 +145,8 @@ function NS.MakeFooter(view)
     g:SetScript("OnClick",function(self)
         closeTip(self)
         if self.panel:IsShown() then self.panel:Hide(); return end
-        if view.window then NS.HideMenus(view.window) end
+        if view.window then NS.HideMenus(view.window)
+        elseif view.categoryMenu then view.categoryMenu:Hide() end
         refreshPanel(self)
         self.panel:Show()
     end)
