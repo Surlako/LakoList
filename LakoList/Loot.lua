@@ -17,6 +17,7 @@ local function formatPattern(fmt)
     return "^"..text:gsub("\001",".-"):gsub("\002","%%d+").."$"
 end
 local function ourLoot(message,guid)
+    if issecretvalue and (issecretvalue(message) or issecretvalue(guid)) then return end
     if type(message)~="string" then return end
     local id=tonumber(message:match("|Hitem:(%d+)"))
     if not id then return end

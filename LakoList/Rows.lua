@@ -18,8 +18,10 @@ function NS.Rows(stacks)
         local entry = group and groups[group]
         if entry then
             entry.count = entry.count + stack.count
+            entry.stacks=entry.stacks or {entry.item}
+            entry.stacks[#entry.stacks+1]=stack
         else
-            entry = {item=stack, ordinal=i, count=stack.count, by=string.lower(stack.name)}
+            entry = {item=stack, ordinal=i, count=stack.count, by=string.lower(stack.name), group=group}
             result[#result + 1] = entry
             if group then groups[group] = entry end
         end

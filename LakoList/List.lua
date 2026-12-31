@@ -35,13 +35,13 @@ NS.Control = control
 
 local function status(view)
     local n = #view.rows
-    view.count:SetText(n .. (n == 1 and " item" or " items"))
+    view.count:SetText(view.readOnly and "Read only" or (n .. (n == 1 and " item" or " items")))
     view.freeRow.qty:SetText(view.unavailable and "?" or tostring(view.free))
     if view.usage then
         view.usage:SetText(view.unavailable and "" or ((view.capacity - view.free) .. " / " .. view.capacity))
     end
     if not view.hovered then
-        view.note:SetText(view.readOnly and "Syndicator  ·  Read only" or "")
+        view.note:SetText("")
     end
 end
 
@@ -72,7 +72,7 @@ local function enter(row)
     if alts then
         view.note:SetText("|cffffd894Alts|r   " .. alts)
     else
-        view.note:SetText(view.readOnly and "Syndicator  ·  Read only" or "")
+        view.note:SetText("")
     end
 end
 
@@ -88,6 +88,20 @@ local function nativeButton(row, item)
     -- dialog can never retarget a different slot when the user scrolls.
     row:SetID(item.bag)
     local b = CreateFrame("ItemButton", nil, row, template)
+    -- The native template specifies its own level. Keep the vendor guard
+    -- and stack selector above it even inside higher-level bag windows.
+    b:SetFrameLevel(row:GetFrameLevel()+1)
+    if not useBGR then
+        -- The list draws its own flat border, totals, badges and timer.
+        for _,name in ipairs({"BattlepayItemTexture","IconBorder","IconOverlay","NewItemTexture","JunkIcon"}) do
+            if b[name] then b[name]:Hide() end
+        end
+        if b.Cooldown and b.Cooldown.SetHideCountdownNumbers then b.Cooldown:SetHideCountdownNumbers(true) end
+        for _,get in ipairs({"GetNormalTexture","GetPushedTexture","GetHighlightTexture"}) do
+            local texture=b[get] and b[get](b)
+            if texture then texture:SetAlpha(0) end
+        end
+    end
     b:SetID(item.slot)
     b:Hide()
     if useBGR then
@@ -111,22 +125,18 @@ local function makeRow(view, entry)
     local row = CreateFrame("Frame", nil, view)
     row:Hide()
     row.view = view
-    local edge = fill(row,"BACKGROUND",0.109,0.12,0.13)
-    edge:ClearAllPoints()
-    edge:SetPoint("BOTTOMLEFT")
-    edge:SetPoint("BOTTOMRIGHT")
-    edge:SetHeight(1)
-    row.stripe=fill(row,"BACKGROUND",1,1,1,.026)
-    row.over = fill(row,"BORDER",1,1,1,.09)
+    row.stripe=fill(row,"BACKGROUND",unpack(S.line))
+    row.over=fill(row,"BORDER",unpack(S.hover))
     row.over:Hide()
+    row.tile=row:CreateTexture(nil,"ARTWORK")
     row.title = label(row,"GameFontHighlight")
     row.qty = label(row,"GameFontHighlight","RIGHT",light)
-    row.timer=label(row,"GameFontHighlightSmall","RIGHT",{1,.78,.39})
+    row.timer=label(row,"GameFontHighlightSmall","RIGHT",S.rgb("ffc775"))
     row.shield=S.Shield(row)
+    row.shield:SetHeight(15)
     if entry.item.cached then
         row.preview=row:CreateTexture(nil,"ARTWORK")
         row.preview:SetTexCoord(.07,.93,.07,.93)
-        row.preview:SetPoint("LEFT",row,"LEFT",2,0)
         row:EnableMouse(true)
         row:EnableMouseWheel(true)
         row.ownerList=view
@@ -157,31 +167,25 @@ end
 local function makeSidebar(view)
     local side=CreateFrame("Frame",nil,view)
     side:SetPoint("TOPLEFT")
-    local divider=side:CreateTexture(nil,"ARTWORK")
-    fill(side,"BACKGROUND",.035,.039,.046)
-    divider:SetColorTexture(.15,.16,.18,1)
-    divider:SetPoint("TOPRIGHT",side,"TOPRIGHT",-6,0)
-    divider:SetPoint("BOTTOMRIGHT",side,"BOTTOMRIGHT",-6,0)
-    divider:SetWidth(1)
+    S.Box(side,S.rgb("24272a"),S.rgb("080a0c"))
     view.sidebar,view.categories,view.category=side,{},"All"
     for _,key in ipairs(NS.CategoryNames) do
         local b=CreateFrame("Button",nil,side)
         view.categories[key]=b
         b.category=key
-        b.selected=fill(b,"BACKGROUND",0,0,0)
-        S.Tint(b.selected,.15)
-        b.highlight=fill(b,"BORDER",1,1,1,.065)
+        b.selected=fill(b,"BACKGROUND",unpack(S.selected))
+        b.highlight=fill(b,"BORDER",unpack(S.hover))
         b.highlight:Hide()
         b.accent=b:CreateTexture(nil,"ARTWORK")
         S.Tint(b.accent)
         b.accent:SetPoint("TOPLEFT")
         b.accent:SetPoint("BOTTOMLEFT")
         b.accent:SetWidth(2)
-        b.title=label(b,"GameFontHighlightSmall")
+        b.title=label(b,"GameFontHighlight")
         b.total=label(b,"GameFontHighlightSmall","RIGHT")
-        b.total:SetPoint("RIGHT",b,"RIGHT",-5,0)
+        b.total:SetPoint("RIGHT",b,"RIGHT",-10,0)
         b:SetScript("OnEnter",function(self)
-            self.highlight:Show()
+            self.highlight:SetShown(view.category~=self.category)
             if self.short then
                 GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
                 GameTooltip:AddLine(self.category.."  "..self.total:GetText())
@@ -203,27 +207,29 @@ local function layoutSidebar(view,width,height)
     view.lastWidth,view.lastHeight=width,height
     local short=width<285
     local withCounts=width>=370
-    local left=short and 34 or (withCounts and (width>=460 and 144 or 130) or 104)
-    local sideHeight=height>=145 and height-25 or height
-    local step=math.min(32,sideHeight/#NS.CategoryNames)
-    view.left=left
-    view.width=math.floor(width)-left-11
-    view.sidebar:SetSize(left,sideHeight)
+    local side=short and 27 or (withCounts and (width>=460 and S.side or 122) or 97)
+    local sideHeight=height>=145 and height-view.footer or height
+    local step=math.min(34,(sideHeight-10)/#NS.CategoryNames)
+    view.left=side+S.gap+1
+    view.width=math.floor(width)-view.left-1
+    view.sidebar:SetSize(side,sideHeight)
     for i,name in ipairs(NS.CategoryNames) do
         local b=view.categories[name]
         b.short=short
-        b:SetPoint("TOPLEFT",view.sidebar,"TOPLEFT",0,-(i-1)*step)
-        b:SetSize(left-(short and 8 or 12),step-(step>=20 and 2 or 0))
-        local pad=short and 0 or 7
-        placeText(b.title,pad,b:GetWidth()-pad-(withCounts and 28 or 1))
+        b:SetPoint("TOPLEFT",view.sidebar,"TOPLEFT",1,-5-(i-1)*step)
+        b:SetSize(side-2,step)
+        local pad=short and 0 or (side==S.side and 13 or 5)
+        S.Font(b.title,side==S.side and 13 or 12)
+        placeText(b.title,pad,b:GetWidth()-pad-(withCounts and 34 or 1))
         b.title:SetJustifyH(short and "CENTER" or "LEFT")
         b.title:SetText(short and name:sub(1,1) or name)
         b.total:SetShown(withCounts)
     end
-    local footLeft=sideHeight==height and left or 0
-    view.rule:SetPoint("BOTTOMLEFT",view,"BOTTOMLEFT",footLeft,24)
-    view.note:SetPoint("BOTTOMLEFT",view,"BOTTOMLEFT",footLeft+6,4)
-    view.freeRow:SetPoint("TOPLEFT",view,"TOPLEFT",left,0)
+    view.contentEdge:SetPoint("TOPLEFT",view,"TOPLEFT",view.left-1,0)
+    view.contentEdge:SetPoint("BOTTOMRIGHT",view,"BOTTOMRIGHT",0,view.footer)
+    view.contentFill:SetPoint("TOPLEFT",view,"TOPLEFT",view.left,-1)
+    view.contentFill:SetPoint("BOTTOMRIGHT",view,"BOTTOMRIGHT",-1,view.footer+1)
+    view.freeRow:SetPoint("TOPLEFT",view,"TOPLEFT",view.left,-1)
     view.empty:SetWidth(view.width-4)
 end
 
@@ -232,14 +238,15 @@ local function updateSidebar(view,sets)
         local b=view.categories[name]
         local selected=view.category==name
         b.selected:SetShown(selected)
+        if selected then b.highlight:Hide() end
         b.accent:SetShown(selected)
         b.total:SetText(tostring(#sets[name]))
         if selected then
             b.title:SetTextColor(unpack(S.accent))
             b.total:SetTextColor(unpack(S.accent))
         else
-            b.title:SetTextColor(.85,.88,.91)
-            b.total:SetTextColor(unpack(muted))
+            b.title:SetTextColor(195/255,200/255,204/255)
+            b.total:SetTextColor(unpack(S.count))
         end
     end
 end
@@ -247,26 +254,21 @@ end
 -- This is a capacity indicator, independent of filtering and item buttons.
 local function makeFreeRow(view)
     local row = CreateFrame("Frame", nil, view)
-    row:SetPoint("TOPLEFT",view,"TOPLEFT",0,0)
-    fill(row,"BACKGROUND",.075,.083,.094)
-    local edge = fill(row,"BORDER",.16,.17,.19)
-    edge:ClearAllPoints()
-    edge:SetPoint("BOTTOMLEFT")
-    edge:SetPoint("BOTTOMRIGHT")
-    edge:SetHeight(1)
+    fill(row,"BACKGROUND",unpack(S.rgb("0b1413")))
     row.outline = row:CreateTexture(nil,"ARTWORK")
-    row.outline:SetColorTexture(.28,.31,.34,1)
-    row.outline:SetPoint("LEFT",row,"LEFT",2,0)
+    S.Color(row.outline,S.rgb("416159"))
+    row.outline:SetPoint("LEFT",row,"LEFT",7,0)
     local icon = row:CreateTexture(nil,"OVERLAY")
-    icon:SetColorTexture(.035,.039,.046,1)
+    S.Color(icon,S.rgb("09110f"))
     icon:SetPoint("TOPLEFT",row.outline,"TOPLEFT",1,-1)
     icon:SetPoint("BOTTOMRIGHT",row.outline,"BOTTOMRIGHT",-1,1)
-    local tint = S.accent
-    row.title = label(row,"GameFontHighlight","LEFT",tint)
+    row.title = label(row,"GameFontHighlight","LEFT",S.accent)
+    S.Font(row.title,14)
     row.title:SetText("Empty")
-    row.title:SetPoint("LEFT",row.outline,"RIGHT",8,0)
-    row.qty = label(row,"GameFontHighlight","RIGHT",tint)
-    row.qty:SetPoint("RIGHT",row,"RIGHT",-4,0)
+    row.title:SetPoint("LEFT",row,"LEFT",39,0)
+    row.qty = label(row,"GameFontHighlight","RIGHT",S.accent)
+    S.Font(row.qty,14)
+    row.qty:SetPoint("RIGHT",row,"RIGHT",-11,0)
     return row
 end
 
@@ -287,7 +289,7 @@ local function displayButton(view,row,item,x,iconSize)
     -- Extend the native item's hit area over the row. Its click, drag,
     -- modified-click, tooltip and split handlers stay with the template.
     local pad = math.max(0,(view.step-iconSize-2)/2)
-    b:SetHitRectInsets(-x/scale, -math.max(0,view.width-x-iconSize)/scale, -pad/scale, -pad/scale)
+    b:SetHitRectInsets(-x/scale, -math.max(0,view.width-x-iconSize-(view.maxOffset>0 and 5 or 0))/scale, -pad/scale, -pad/scale)
     if view.useBGR then
         if row.stamp ~= view.stamp or row.oldLink ~= item.link then
             b:UpdateTextures()
@@ -295,14 +297,18 @@ local function displayButton(view,row,item,x,iconSize)
         end
         if b.BGRUpdateCooldown and b.BGR then b:BGRUpdateCooldown() end
     else
-        b:SetHasItem(true)
-        b.icon:SetTexture(item.icon)
-        b.icon:SetTexCoord(.07,.93,.07,.93)
-        b:SetItemButtonQuality(item.quality,item.link,false,item.bound)
+        if b.SetHasItem then b:SetHasItem(true) end
+        local icon=b.Icon or b.icon
+        if icon then
+            icon:SetTexture(item.icon)
+            icon:SetAllPoints(b)
+            icon:SetTexCoord(.07,.93,.07,.93)
+        end
         if b.SetReadable then b:SetReadable(item.readable or false) end
         SetItemButtonCount(b,item.count)
-        SetItemButtonDesaturated(b,item.locked or false)
-        if b.Cooldown then
+        if icon and icon.SetDesaturated then icon:SetDesaturated(not not item.locked)
+        elseif SetItemButtonDesaturated then SetItemButtonDesaturated(b,item.locked or false) end
+        if b.Cooldown and C_Container.GetContainerItemCooldown then
             local start,duration,enabled = C_Container.GetContainerItemCooldown(item.bag,item.slot)
             if start and duration and duration>0 and enabled~=0 then
                 b.Cooldown:SetCooldown(start,duration)
@@ -327,20 +333,19 @@ local function makeDivider(view,index)
     bar.ownerList=view
     bar:EnableMouseWheel(true)
     bar:SetScript("OnMouseWheel",wheel)
-    fill(bar,"BACKGROUND",.088,.096,.11)
-    bar.hover=fill(bar,"BORDER",1,1,1,.075)
+    fill(bar,"BACKGROUND",unpack(S.rgb("1a1d20")))
+    bar.hover=fill(bar,"BORDER",unpack(S.hover))
     bar.hover:Hide()
-    bar.arrow={}
-    for i=1,5 do
-        local pixel=bar:CreateTexture(nil,"ARTWORK")
-        S.Tint(pixel,.95)
-        bar.arrow[i]=pixel
-    end
-    bar.title=label(bar,"GameFontNormalSmall","LEFT",index==4 and muted or light)
+    S.Line(bar,"TOP",S.rgb("303437"))
+    S.Line(bar,"BOTTOM",S.rgb("25292d"))
+    bar.arrow=S.Icon(bar,"down",14,S.accent)
+    bar.arrow:SetPoint("LEFT",bar,"LEFT",6,0)
+    bar.title=label(bar,"GameFontNormalSmall","LEFT",S.rgb("d4dade"))
+    S.Font(bar.title,12,true)
     bar.title:SetText(headings[index])
-    bar.title:SetPoint("LEFT",bar,"LEFT",22,0)
-    bar.total=label(bar,"GameFontHighlightSmall","RIGHT",muted)
-    bar.total:SetPoint("RIGHT",bar,"RIGHT",-6,0)
+    bar.title:SetPoint("LEFT",bar,"LEFT",26,0)
+    bar.total=label(bar,"GameFontHighlightSmall","RIGHT",S.count)
+    bar.total:SetPoint("RIGHT",bar,"RIGHT",-11,0)
     bar:SetScript("OnEnter",function(self) self.hover:Show() end)
     bar:SetScript("OnLeave",function(self) self.hover:Hide() end)
     bar:SetScript("OnHide",function(self) self.hover:Hide() end)
@@ -369,32 +374,89 @@ local function buildStream(view)
     end
     view.latest=newest
     for _,entry in ipairs(rows) do counts[entry.section]=(counts[entry.section] or 0)+1 end
-    local previous
+    local previous,stripe=nil,0
     view.junkStart=nil
     for i,entry in ipairs(rows) do
         local k=entry.section
         local hasHeader=view.sectioned or (view.category=="All" and k==4 and counts[4]<#rows)
         if hasHeader and k~=previous then
+            stripe=0
             stream[#stream+1]={heading=k,total=counts[k]}
             if k==4 then view.junkStart=i end
         end
-        if not hasHeader or not view.collapsed[k] then stream[#stream+1]=entry end
+        if not hasHeader or not view.collapsed[k] then
+            entry.stripe=stripe%2==1
+            stripe=stripe+1
+            stream[#stream+1]=entry
+            if entry.stacks and view.expanded[entry.group] then
+                for index,item in ipairs(entry.stacks) do
+                    stream[#stream+1]={item=item,part=index,count=item.count,section=k,
+                        protected=not item.cached and item.inLayout or false,
+                        inLayout=item.inLayout,layoutNames=item.layoutNames,setNames=item.setNames}
+                end
+            end
+        end
         previous=k
     end
     view.stream=stream
 end
 
-local function paint(view,row,entry,top,index)
+-- Only the quantity toggles stack details. Keep every item action on its
+-- own physical button, including the first stack in an expanded group.
+local function stackToggle(row)
+    local button=CreateFrame("Button",nil,row)
+    button:SetPoint("RIGHT",row,"RIGHT",-6,0)
+    button:EnableMouseWheel(true)
+    button.ownerList=row.view
+    button:SetScript("OnMouseWheel",wheel)
+    button:SetScript("OnClick",function(self)
+        local view,entry=row.view,row.entry
+        if InCombatLockdown() or not self:IsVisible() or not entry.stacks then return end
+        view.expanded[entry.group]=not view.expanded[entry.group] or nil
+        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+        buildStream(view)
+        if view.expanded[entry.group] then
+            for i,current in ipairs(view.stream) do
+                if current==entry and i+1>view.offset+view.page then view.offset=i-1; break end
+            end
+        end
+        NS.Draw(view)
+    end)
+    button:SetScript("OnEnter",function(self)
+        local entry=row.entry
+        if not entry or not entry.stacks then return end
+        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+        GameTooltip:AddLine(entry.item.name,unpack(S.text))
+        local action=row.view.expanded[entry.group] and "Hide" or "Show"
+        GameTooltip:AddLine(action.." "..#entry.stacks.." individual stacks",unpack(S.accent))
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave",closeCategoryTip)
+    button:SetScript("OnHide",closeCategoryTip)
+    row.expand=button
+    return button
+end
+
+local function paint(view,row,entry,top)
     local item,w,step=entry.item,view.width,view.step
-    local x,size=3,step-5
+    local compact=w<255
+    local x=entry.part and (compact and 12 or 23) or 7
+    local size=math.min(22,step-6)
     row.entry=entry
     row:SetSize(w,step)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT",view,"TOPLEFT",view.left,-top)
-    row.stripe:SetShown(index%2==0)
-    local q=ITEM_QUALITY_COLORS[item.quality] or ITEM_QUALITY_COLORS[1]
-    row.title:SetTextColor(q.r,q.g,q.b)
+    row.stripe:SetShown(entry.part~=nil or entry.stripe or false)
+    local quality=ITEM_QUALITY_COLORS[item.quality] or ITEM_QUALITY_COLORS[1]
+    local color=S.quality[item.quality] or {quality.r,quality.g,quality.b}
+    row.title:SetTextColor(unpack(entry.part and S.muted or color))
+    S.Font(row.title,(compact or entry.part) and 12 or 14)
+    row.tile:SetPoint("LEFT",row,"LEFT",x-1,0)
+    row.tile:SetSize(size+2,size+2)
+    if item.category=="Gear" then S.Color(row.tile,color)
+    else row.tile:SetColorTexture(71/255,74/255,78/255,1) end
     if item.cached then
+        row.preview:SetPoint("LEFT",row,"LEFT",x,0)
         row.preview:SetSize(size,size)
         row.preview:SetTexture(item.icon)
         row.preview:SetAlpha(item.absent and .62 or 1)
@@ -403,54 +465,57 @@ local function paint(view,row,entry,top,index)
         NS.RefreshProtection(row,entry)
     end
     NS.StartCooldown(row,item)
-    local start=x+size+7
-    local right=w-5
+    local start=x+size+9
+    local right=w-(compact and 7 or 11)
     local amount=""
+    local level=false
     row.qty:SetTextColor(unpack(light))
     if entry.target then
         amount=entry.carried.."/"..entry.target
-        if entry.carried<entry.target then row.qty:SetTextColor(1,.66,.29)
-        else row.qty:SetTextColor(unpack(S.accent)) end
-    elseif entry.count>1 then amount=tostring(entry.count)
+        row.qty:SetTextColor(unpack(entry.carried<entry.target and S.missing or S.accent))
+    elseif entry.count>1 or entry.part then amount=tostring(entry.count)
     elseif item.itemLevel then
-        amount=(w>=255 and "ilvl " or "")..item.itemLevel
-        row.qty:SetTextColor(unpack(muted))
+        amount=(compact and "" or "ilvl ")..item.itemLevel
+        row.qty:SetTextColor(unpack(S.level))
+        level=true
     end
+    S.Font(row.qty,(level or compact) and 12 or 13)
     row.qty:SetText(amount)
     if amount~="" then
-        local width=math.min(w*.39,math.max(w>=250 and 53 or 18,row.qty:GetStringWidth()+2))
+        local width=math.min(w*.39,math.max(compact and 18 or 34,row.qty:GetStringWidth()+2))
         placeText(row.qty,right-width,width)
-        right=right-width-4
+        right=right-width-(compact and 4 or 8)
+        if entry.stacks then
+            local toggle=row.expand or stackToggle(row)
+            toggle:SetFrameLevel((row.button or row):GetFrameLevel()+6)
+            toggle:SetSize(width+(compact and 2 or 6),step-2)
+            toggle:Show()
+        end
     end
+    if not entry.stacks and row.expand then row.expand:Hide() end
     row.shield:SetShown(not not entry.protected)
     if entry.protected then
         row.shield:SetPoint("RIGHT",row,"LEFT",right,0)
-        right=right-19
+        right=right-(compact and 17 or 22)
     end
     if row.untilTime then
-        local tw=math.min(55,math.max(35,row.timer:GetStringWidth()+4))
+        local tw=math.min(55,math.max(22,row.timer:GetStringWidth()+2))
         if right-start>tw+50 then
             placeText(row.timer,right-tw,tw)
-            right=right-tw-5
-        else
-            -- In very small docked bags the native icon keeps its cooldown.
-            row.timer:Hide()
-        end
+            right=right-tw-8
+        else row.timer:Hide() end
     end
     local nameWidth=right-start
-    if entry.newest then nameWidth=nameWidth-37 end
+    if entry.newest then nameWidth=nameWidth-32 end
     placeText(row.title,start,nameWidth)
-    row.title:SetText(item.name)
+    row.title:SetText(entry.part and ("Stack "..entry.part.."  ·  "..item.name) or item.name)
     if entry.newest then
         if not row.badge then
-            row.badge=CreateFrame("Frame",nil,row)
-            row.badge:SetSize(32,16)
-            S.Tint(fill(row.badge,"BACKGROUND",0,0,0),.18)
-            row.badge.text=label(row.badge,"GameFontNormalSmall","CENTER",S.accent)
-            row.badge.text:SetText("New")
-            row.badge.text:SetPoint("CENTER")
+            row.badge=label(row,"GameFontHighlightSmall","LEFT",S.accent)
+            S.Font(row.badge,11,true)
+            row.badge:SetText("New")
         end
-        row.badge:SetPoint("LEFT",row,"LEFT",start+math.min(math.max(0,nameWidth),row.title:GetStringWidth())+5,0)
+        row.badge:SetPoint("LEFT",row,"LEFT",start+math.min(math.max(0,nameWidth),row.title:GetStringWidth())+7,0)
         row.badge:Show()
         for _,marker in ipairs(entry.markers) do marker.seen=true end
     elseif row.badge then row.badge:Hide() end
@@ -461,49 +526,50 @@ function NS.Draw(view)
     local width,height=view:GetWidth(),view:GetHeight()
     if width<185 or height<77 then view:Hide(); return end
     layoutSidebar(view,width,height)
-    local body=height-25
-    local header=math.min(30,body/2)
-    local usable=body-header
-    view.step=math.min(30,usable)
+    local body=height-view.footer-1
+    local header=math.min(S.empty,(body-1)/2)
+    local usable=body-header-1
+    view.step=math.min(S.row,usable)
+    local section=math.min(S.section,usable)
     view.freeRow:SetSize(view.width,header)
-    view.freeRow.outline:SetSize(header-6,header-6)
-    view.track:SetPoint("TOPRIGHT",view,"TOPRIGHT",0,-header)
-    view.empty:SetPoint("CENTER",view,"TOPLEFT",view.left+view.width/2,-header-usable/2)
+    view.freeRow.outline:SetSize(header-9,header-9)
+    view.track:SetPoint("TOPRIGHT",view,"TOPRIGHT",-1,-header-1)
+    view.empty:SetPoint("CENTER",view,"TOPLEFT",view.left+view.width/2,-header-1-usable/2)
     local stream=view.stream
     if not stream then return end
     -- Last valid offset depends on the heights of the final headings.
     local used=0
     view.maxOffset=0
     for i=#stream,1,-1 do
-        used=used+(stream[i].heading and 22 or view.step)
+        used=used+(stream[i].heading and section or view.step)
         if used>usable then view.maxOffset=i; break end
     end
     view.offset=math.max(0,math.min(view.offset,view.maxOffset))
     local current,seenBars={},{}
-    local top=header
+    local top=header+1
     view.page=0
     for pos=view.offset+1,#stream do
         local entry=stream[pos]
-        local section=entry.heading
-        local h=section and 22 or view.step
+        local heading=entry.heading
+        local h=heading and section or view.step
         if top+h>body+.01 then break end
         view.page=view.page+1
-        if section then
-            local bar=view.bars[section]
-            seenBars[section]=true
+        if heading then
+            local bar=view.bars[heading]
+            seenBars[heading]=true
             bar:SetSize(view.width,h)
             bar:SetPoint("TOPLEFT",view,"TOPLEFT",view.left,-top)
             bar.title:SetWidth(view.width-56)
             bar.total:SetText(entry.total)
-            S.Caret(bar,view.collapsed[section])
+            S.Caret(bar,view.collapsed[heading])
             bar:Show()
         else
-            local key=entry.item.key
+            local key=(entry.part and "stack:" or "")..entry.item.key
             local row=view.cache[key] or makeRow(view,entry)
             view.cache[key]=row
             current[row]=true
             if row.entry and row.entry.item.link~=entry.item.link then row:Hide() end
-            paint(view,row,entry,top,pos)
+            paint(view,row,entry,top)
         end
         top=top+h
     end
@@ -551,7 +617,7 @@ function NS.Rebuild(view,reset)
     end
     local sets=NS.ByCategory(NS.SearchRows(NS.Rows(items),q,view.host))
     view.rows=sets[view.category]
-    view.sectioned=not view.readOnly and (layouts or (view.rows[1] and view.rows[1].newest~=nil)) or false
+    view.sectioned=not view.readOnly
     buildStream(view)
     updateSidebar(view,sets)
     view.empty:SetText((unavailable and (view.bank and "Visit the bank on this character to save its contents." or "No saved bags for this character.")) or
@@ -567,19 +633,19 @@ function NS.NewList(parent,host)
     local v=CreateFrame("Frame",nil,parent)
     v:Hide()
     v.host=host
-    v.useBGR=host~=nil or (Baganator and BaganatorRetailLiveContainerItemButtonMixin~=nil)
+    v.useBGR=host~=nil and BaganatorRetailLiveContainerItemButtonMixin~=nil
+    v.expanded={}
+    v.footer=host and 25 or S.footer
     v.cache,v.active,v.rows={},{},{}
     v.offset,v.stamp,v.free,v.capacity=0,0,0,0
     v:EnableMouse(true)
     v:EnableMouseWheel(true)
     v:SetScript("OnMouseWheel",wheel)
-    fill(v,"BACKGROUND",.052,.057,.064)
-    local rule=fill(v,"BORDER",.18,.19,.21)
-    v.rule=rule
-    rule:ClearAllPoints()
-    rule:SetPoint("BOTTOMLEFT",v,"BOTTOMLEFT",0,24)
-    rule:SetPoint("BOTTOMRIGHT",v,"BOTTOMRIGHT",0,24)
-    rule:SetHeight(1)
+    fill(v,"BACKGROUND",unpack(S.bg))
+    v.contentEdge=v:CreateTexture(nil,"BORDER")
+    S.Color(v.contentEdge,S.rgb("25292c"))
+    v.contentFill=v:CreateTexture(nil,"ARTWORK")
+    S.Color(v.contentFill,S.bg)
     makeSidebar(v)
     v.freeRow=makeFreeRow(v)
     v.bars,v.headings,v.headingCount={},{},0
@@ -595,14 +661,17 @@ function NS.NewList(parent,host)
     NS.MakeFooter(v)
     local track=CreateFrame("Frame",nil,v)
     v.track=track
-    track:SetPoint("TOPRIGHT",v,"TOPRIGHT",0,-30)
-    track:SetPoint("BOTTOMRIGHT",v,"BOTTOMRIGHT",0,25)
-    track:SetWidth(11)
+    track:SetPoint("BOTTOMRIGHT",v,"BOTTOMRIGHT",-1,v.footer+1)
+    track:SetWidth(5)
+    track:SetFrameLevel(v:GetFrameLevel()+12)
     track:EnableMouse(true)
-    fill(track,"BACKGROUND",.04,.043,.05)
+    track:EnableMouseWheel(true)
+    track.ownerList=v
+    track:SetScript("OnMouseWheel",wheel)
+    fill(track,"BACKGROUND",unpack(S.rgb("0b0d0f")))
     v.thumb=track:CreateTexture(nil,"ARTWORK")
-    S.Tint(v.thumb,.79)
-    v.thumb:SetWidth(4)
+    S.Color(v.thumb,S.rgb("51625f"))
+    v.thumb:SetWidth(3)
     local function jump()
         local _,y=GetCursorPosition()
         local t=track:GetTop()-y/track:GetEffectiveScale()-v.thumb:GetHeight()/2

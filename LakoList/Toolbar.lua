@@ -1,12 +1,13 @@
 local _, NS = ...
 local api = Syndicator.API
 local accent = NS.Style.accent
-local gameIcons = {
-    bank="Interface\\Icons\\INV_Box_01",
-    character="Interface\\Icons\\Spell_Holy_PrayerOfFortitude",
-    slots="Interface\\Icons\\INV_Misc_Bag_08",
-}
-local bgrIcons = {bank="Chest", character="All_Characters", slots="Bags"}
+local S=NS.Style
+local function menus(f,keep)
+    if f.picker~=keep then f.picker:Hide() end
+    if f.strip~=keep then f.strip:Hide() end
+    if f.list.gold.panel~=keep then f.list.gold.panel:Hide() end
+end
+NS.HideMenus=menus
 
 local function closeTip(button)
     if GameTooltip:IsOwned(button) then GameTooltip:Hide() end
@@ -40,29 +41,17 @@ local function tip(b)
     GameTooltip:Show()
 end
 
--- Reuse the installed artwork when available. No Baganator assets are bundled.
+-- The same bundled line icons work with or without another bag add-on.
 function NS.ToolButton(parent,key,isBank,action)
     local b=CreateFrame("Button",nil,parent)
     b.key,b.isBank=key,isBank
-    b:SetSize(27,25)
-    b.selected=NS.Fill(b,"BACKGROUND",.06,.19,.17)
+    b:SetSize(28,29)
+    b.selected=NS.Fill(b,"BACKGROUND",unpack(S.rgb("18332b")))
     b.selected:Hide()
-    b.hover=NS.Fill(b,"BORDER",.63,.97,.88,.13)
+    b.hover=NS.Fill(b,"BORDER",unpack(S.rgb("18332b")))
     b.hover:Hide()
-    local t=b:CreateTexture(nil,"ARTWORK")
-    b.Icon=t
-    t:SetPoint("CENTER")
-    t:SetSize(17,17)
-    if key=="restore" then
-        t:SetAtlas("common-icon-rotateleft")
-    elseif Baganator then
-        t:SetTexture("Interface\\AddOns\\Baganator\\Assets\\"..bgrIcons[key]..".png")
-    else
-        t:SetTexture(gameIcons[key])
-        t:SetTexCoord(.07,.93,.07,.93)
-        t:SetSize(20,20)
-    end
-    if Baganator or key=="restore" then t:SetVertexColor(unpack(accent)) end
+    b.Icon=S.Icon(b,key,16,accent)
+    b.Icon:SetPoint("CENTER")
     b:SetScript("OnEnter",function(self) self.hover:Show(); tip(self) end)
     b:SetScript("OnLeave",function(self) self.hover:Hide(); closeTip(self) end)
     b:SetScript("OnHide",function(self) self.hover:Hide(); closeTip(self) end)
@@ -70,7 +59,7 @@ function NS.ToolButton(parent,key,isBank,action)
         if InCombatLockdown() then return end
         closeTip(self)
         if key=="restore" then
-            if self.window then self.window.picker:Hide() end
+            if self.window then menus(self.window) end
             if restoreProblem(self) then tip(self); return end
             -- Empty input is the add-on's panel toggle, never a transfer.
             SlashCmdList.LAKOBAGRESTORE("")
@@ -88,6 +77,8 @@ local function choose(f,name)
     local view=f.list
     if name==api.GetCurrentCharacter() then view.owner=nil else view.owner=name end
     view.category="All"
+    view.beforeMissing,view.lastCategory=nil,nil
+    view.expanded={}
     view.search:SetText("")
     view.search:ClearFocus()
     NS.Rebuild(view,true)
@@ -110,7 +101,7 @@ local function showPage(f,start)
         b.fullName=name
         if name then
             local active=name==ownerOf(f)
-            b.text:SetText((active and "|cff45d8b8" or "|cffe5ebf1")..name.."|r")
+            b.text:SetText((active and "|cff53efba" or "|cffeceff1")..name.."|r")
             b.active:SetShown(active)
         end
         b:SetShown(name~=nil)
@@ -124,15 +115,11 @@ local function makePicker(f)
     p:SetPoint("TOPLEFT",f,"TOPLEFT",8,-34)
     p:SetFrameLevel(f:GetFrameLevel()+110)
     p:EnableMouse(true)
-    NS.Fill(p,"BACKGROUND",.22,.24,.26)
-    local bg=NS.Fill(p,"BORDER",.048,.052,.059)
-    bg:ClearAllPoints()
-    bg:SetPoint("TOPLEFT",p,"TOPLEFT",1,-1)
-    bg:SetPoint("BOTTOMRIGHT",p,"BOTTOMRIGHT",-1,1)
-    local caption=NS.Label(p,"GameFontNormalSmall","LEFT",accent)
-    caption:SetText(f.isBank and "Select character's bank" or "Select character's bags")
-    caption:SetPoint("TOPLEFT",p,"TOPLEFT",10,-9)
-    local close=NS.Control(p,"X",function() p:Hide() end)
+    S.Box(p,S.menuEdge,S.menu)
+    local caption=NS.Label(p,"GameFontHighlight","LEFT",accent)
+    caption:SetText(f.isBank and "Character bank" or "Character bags")
+    caption:SetPoint("TOPLEFT",p,"TOPLEFT",13,-9)
+    local close=S.Close(p,function() p:Hide() end)
     close:SetSize(22,21)
     close:SetPoint("TOPRIGHT",p,"TOPRIGHT",-4,-4)
     p.choices={}
@@ -142,9 +129,11 @@ local function makePicker(f)
         b:SetSize(245,24)
         b.text:ClearAllPoints()
         b.text:SetPoint("LEFT",b,"LEFT",7,0)
-        b.text:SetWidth(230)
+        b.text:SetWidth(210)
+        S.Font(b.text,13)
         b.text:SetJustifyH("LEFT")
-        b.active=NS.Fill(b,"BACKGROUND",.06,.19,.17)
+        b.active=S.Icon(b,"check",16,accent)
+        b.active:SetPoint("RIGHT",b,"RIGHT",-6,0)
         p.choices[i]=b
     end
     p.prev=NS.Control(p,"Previous",function() showPage(f,p.first-pageSize) end)
@@ -160,6 +149,7 @@ end
 local function togglePicker(f)
     local p=f.picker
     if p:IsShown() then p:Hide(); return end
+    menus(f,p)
     p.names=NS.Characters()
     local start=1
     for i,name in ipairs(p.names) do if name==ownerOf(f) then start=i; break end end
@@ -170,13 +160,13 @@ end
 
 local function slotButton(f,i)
     local b=CreateFrame("Button",nil,f.strip)
-    b:SetSize(50,45)
-    b.icon=b:CreateTexture(nil,"ARTWORK")
-    b.icon:SetPoint("TOP",b,"TOP",0,-1)
-    b.icon:SetSize(26,26)
-    b.icon:SetTexCoord(.065,.935,.065,.935)
-    b.count=NS.Label(b,"GameFontHighlightSmall","CENTER")
-    b.count:SetPoint("BOTTOM",b,"BOTTOM",0,3)
+    b:SetSize(186,27)
+    b:SetPoint("TOPLEFT",f.strip,"TOPLEFT",7,-32-(i-1)*27)
+    b.title=NS.Label(b,"GameFontHighlight","LEFT")
+    b.title:SetPoint("LEFT",b,"LEFT",7,0)
+    b.title:SetWidth(111)
+    b.count=NS.Label(b,"GameFontHighlight","RIGHT")
+    b.count:SetPoint("RIGHT",b,"RIGHT",-7,0)
     b:SetScript("OnEnter",function(self)
         local d=self.info
         GameTooltip:SetOwner(self,"ANCHOR_TOP")
@@ -196,9 +186,10 @@ end
 function NS.RefreshTools(f,containers)
     local owner=ownerOf(f)
     local label=f.isBank and "Bank" or "Backpack"
-    f.title:SetText(owner and (label.."  ·  "..owner) or label)
+    local name=owner and owner:match("^[^-]+")
+    f.title:SetText(name and (label.."  ·  |cff53efba"..name.."|r") or label)
     f.tools.restore:SetAlpha(restoreProblem(f.tools.restore) and .48 or 1)
-    if not f.showSlots then return end
+    if not f.strip:IsShown() then return end
     containers=containers or NS.Containers(owner,f.isBank)
     local keyring=Enum.BagIndex.Keyring or KEYRING_CONTAINER or -2
     if not f.isBank and f.list.category~="Keys" then
@@ -209,63 +200,83 @@ function NS.RefreshTools(f,containers)
         containers=shown
     end
     local strip=f.strip
-    local cols=math.min(10,#containers)
+    local cols=#containers
+    strip:SetHeight(39+math.max(1,cols)*27)
     for i,b in ipairs(strip.icons) do b:SetShown(i<=cols) end
     strip.empty:SetShown(cols==0)
     for i=1,cols do
         local d=containers[i]
         local b=strip.icons[i] or slotButton(f,i)
         b.info=d
-        b:SetPoint("LEFT",strip,"LEFT",math.floor((i-.5)*strip:GetWidth()/cols)-25,0)
-        local fallback=gameIcons.slots
-        if f.isBank and i==1 then fallback=gameIcons.bank
-        elseif not f.isBank and d.id==0 then fallback="Interface\\Icons\\INV_Misc_Bag_07"
-        elseif not f.isBank and d.id==keyring then fallback="Interface\\Icons\\INV_Misc_Key_03" end
-        b.icon:SetTexture(d.icon or fallback)
-        b.icon:SetAlpha(d.size>0 and 1 or .35)
-        b.count:SetText(d.size>0 and (d.used.."/"..d.size) or "-")
+        b.title:SetText(d.name)
+        b.count:SetText(d.size>0 and (d.used.." / "..d.size) or "-")
         b:Show()
     end
 end
 
 local function toggleSlots(f)
-    f.picker:Hide()
-    f.showSlots=not f.showSlots
-    f.strip:SetShown(f.showSlots)
-    f.tools.slots.selected:SetShown(f.showSlots)
-    local extra=f.showSlots and 50 or 0
-    f.list:SetPoint("TOPLEFT",f,"TOPLEFT",10,-72-extra)
-    f.list:SetHeight(444-extra)
-    NS.Rebuild(f.list,false)
+    if f.strip:IsShown() then f.strip:Hide(); return end
+    menus(f,f.strip)
+    f.showSlots=true
+    f.strip:Show()
+    f.tools.slots.selected:Show()
+    NS.RefreshTools(f)
+end
+
+local function outside(panel,button)
+    panel:HookScript("OnShow",function(self)
+        local ok,result=pcall(self.RegisterEvent,self,"GLOBAL_MOUSE_DOWN")
+        self.tracking=ok and result~=false
+    end)
+    panel:HookScript("OnHide",function(self)
+        if self.tracking then self:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
+    end)
+    panel:SetScript("OnEvent",function(self)
+        if not self:IsMouseOver() and not button:IsMouseOver() then self:Hide() end
+    end)
 end
 
 function NS.MakeToolbar(f,openBank)
     local tools={}
     f.tools=tools
-    local x=9
+    local x=7
     local function add(key,fn)
         local b=NS.ToolButton(f,key,f.isBank,fn)
         b.window=f
-        b:SetPoint("TOPLEFT",f,"TOPLEFT",x,-6)
+        b:SetPoint("LEFT",f,"TOPLEFT",x,-18)
         tools[key]=b
-        x=x+29
+        x=x+28
     end
-    if not f.isBank then add("bank",function() f.picker:Hide(); openBank(ownerOf(f)) end) end
+    if not f.isBank then add("bank",function() menus(f); openBank(ownerOf(f)) end) end
     add("character",function() togglePicker(f) end)
     add("slots",function() toggleSlots(f) end)
     add("restore")
     f.title:SetPoint("CENTER",f,"TOP",0,-18)
-    f.title:SetWidth(566-2*(x+6))
+    f.title:SetWidth(S.width-2*(x+6))
     local strip=CreateFrame("Frame",nil,f)
-    strip:SetSize(546,48)
-    strip:SetPoint("TOPLEFT",f,"TOPLEFT",10,-69)
+    strip:SetSize(200,68)
+    strip:SetPoint("TOPLEFT",f,"TOPLEFT",8,-34)
+    strip:SetFrameLevel(f:GetFrameLevel()+110)
+    strip:EnableMouse(true)
     strip:Hide()
+    strip:SetScript("OnHide",function()
+        f.showSlots=false
+        f.tools.slots.selected:Hide()
+    end)
+    S.Box(strip,S.menuEdge,S.menu)
+    local caption=NS.Label(strip,"GameFontHighlight","LEFT",accent)
+    caption:SetText("Bag slots")
+    caption:SetPoint("TOPLEFT",strip,"TOPLEFT",14,-9)
+    local close=S.Close(strip,function() strip:Hide() end)
+    close:SetSize(22,21)
+    close:SetPoint("TOPRIGHT",strip,"TOPRIGHT",-4,-4)
     strip.icons={}
     strip.empty=NS.Label(strip,"GameFontHighlightSmall","CENTER")
     strip.empty:SetText("No bag slots saved yet")
-    strip.empty:SetPoint("CENTER")
-    NS.Fill(strip,"BACKGROUND",.071,.078,.09)
+    strip.empty:SetPoint("BOTTOM",strip,"BOTTOM",0,15)
     f.strip=strip
     makePicker(f)
-    f.list.search:HookScript("OnEditFocusGained",function() f.picker:Hide() end)
+    outside(strip,tools.slots)
+    outside(f.picker,tools.character)
+    f.list.search:HookScript("OnEditFocusGained",function() menus(f) end)
 end

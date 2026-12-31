@@ -178,7 +178,8 @@ local function createWindow(isBank)
     f.isBank=isBank
     f:SetToplevel(true)
     f:Hide()
-    f:SetSize(566,520)
+    local S=NS.Style
+    f:SetSize(S.width,S.height)
     f:SetFrameStrata("HIGH")
     f:SetClampedToScreen(true)
     f:SetMovable(true)
@@ -193,24 +194,31 @@ local function createWindow(isBank)
         NS.db[xKey],NS.db[yKey]=self:GetCenter()
     end)
     table.insert(UISpecialFrames,frameName)
-    NS.Style.Window(f)
+    S.Window(f)
     f.title=NS.Label(f,"GameFontNormal","CENTER")
-    local usage=NS.Label(f,"GameFontHighlightSmall","RIGHT",NS.Style.muted)
-    usage:SetPoint("TOPRIGHT",f,"TOPRIGHT",-42,-13)
-    local close=NS.Control(f,"X",function() f:Hide() end)
-    close:SetPoint("TOPRIGHT",f,"TOPRIGHT",-6,-7)
-    close:SetSize(30,27)
+    S.Font(f.title,14,true)
+    local usage=NS.Label(f,"GameFontHighlightSmall","RIGHT",S.muted)
+    usage:SetPoint("RIGHT",f,"TOPRIGHT",-42,-18)
+    local close=S.Close(f,function() f:Hide() end)
+    close:SetPoint("RIGHT",f,"TOPRIGHT",-7,-18)
+    close:SetSize(28,29)
+    f.close=close
     local search=CreateFrame("EditBox",nil,f)
-    search:SetPoint("TOPLEFT",f,"TOPLEFT",10,-38)
-    search:SetSize(546,28)
-    search:SetFontObject(GameFontHighlight)
-    NS.Style.Font(search,13)
-    search:SetTextInsets(10,30,0,0)
-    search:SetMaxLetters(120)
+    search:SetPoint("TOPLEFT",f,"TOPLEFT",S.inset,-43)
+    search:SetSize(S.listWidth,28)
     search:SetAutoFocus(false)
-    NS.Fill(search,"BACKGROUND",.023,.026,.031)
-    local placeholder=NS.Label(search,"GameFontHighlight","LEFT",NS.Style.muted)
-    placeholder:SetText(isBank and "Search bank" or "Search bags    ·    rare, boe, potion, missing, ilvl>=50")
+    search:SetFontObject(GameFontHighlight)
+    S.Font(search,13)
+    search:SetTextColor(.96,.965,.97)
+    search:SetTextInsets(34,30,0,0)
+    search:SetMaxLetters(120)
+    local edge=S.Box(search,S.edge,S.header)
+    search:HookScript("OnEditFocusGained",function() S.Tint(edge) end)
+    search:HookScript("OnEditFocusLost",function() S.Color(edge,S.edge) end)
+    search.glass=S.Icon(search,"search",16,S.rgb("929ca1"))
+    search.glass:SetPoint("LEFT",search,"LEFT",10,0)
+    local placeholder=NS.Label(search,"GameFontHighlight","LEFT",S.rgb("90999e"))
+    placeholder:SetText(isBank and "Search bank    ·    rare, boe, potion, ilvl>=50" or "Search bags    ·    rare, boe, potion, missing, ilvl>=50")
     search:HookScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_TOP")
         GameTooltip:AddLine("Search by name or combine filters",unpack(NS.Style.accent))
@@ -219,21 +227,25 @@ local function createWindow(isBank)
         GameTooltip:Show()
     end)
     search:HookScript("OnLeave",function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
-    placeholder:SetPoint("LEFT",search,"LEFT",10,0)
+    placeholder:SetPoint("LEFT",search,"LEFT",34,0)
+    local reset=S.Close(f,function() search:SetText(""); search:ClearFocus() end)
+    reset:SetPoint("RIGHT",search,"RIGHT",-1,0)
+    reset:SetSize(26,26)
+    reset:SetFrameLevel(search:GetFrameLevel()+2)
+    reset:Hide()
+    search.clearButton=reset
+    search.placeholderText=placeholder
     search:SetScript("OnTextChanged",function(self)
         placeholder:SetShown(self:GetText()=="")
+        reset:SetShown(self:GetText()~="")
         queue()
     end)
     search:SetScript("OnEscapePressed",function(self) self:SetText(""); self:ClearFocus() end)
     search:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
-    local reset=NS.Control(f,"x",function() search:SetText(""); search:ClearFocus() end)
-    reset:SetPoint("RIGHT",search,"RIGHT",-2,0)
-    reset:SetSize(24,22)
-    reset:SetFrameLevel(search:GetFrameLevel()+2)
     f.list=NS.NewList(f)
-    f.list:SetSize(546,444)
+    f.list:SetSize(S.listWidth,S.listHeight)
     f.list.usage=usage
-    f.list:SetPoint("TOPLEFT",f,"TOPLEFT",10,-72)
+    f.list:SetPoint("TOPLEFT",f,"TOPLEFT",S.inset,-S.listTop)
     f.list.search=search
     f.list.window=f
     f.list.bank=isBank
@@ -245,7 +257,7 @@ local function createWindow(isBank)
         if isBank and window then window.tools.bank.selected:Show() end
     end)
     f:SetScript("OnHide",function()
-        f.picker:Hide()
+        NS.HideMenus(f)
         search:ClearFocus()
         f.list.hovered=nil
         if not isBank then closedBackpack(f.list) end
@@ -264,7 +276,9 @@ toggleBank=function(owner)
     local changed=(view.owner or current)~=owner
     if bankWindow:IsShown() and not changed then bankWindow:Hide(); return end
     if changed then
-        bankWindow.picker:Hide()
+        NS.HideMenus(bankWindow)
+        view.beforeMissing,view.lastCategory=nil,nil
+        view.expanded={}
         if owner==current then view.owner=nil else view.owner=owner end
         view.category,view.offset="All",0
         view.search:SetText("")
@@ -363,7 +377,7 @@ local function command(input)
     elseif cmd=="status" then
         local n=0
         for _ in pairs(hosts) do n=n+1 end
-        message(("0.6.1   %s   %d backpack frames   Syndicator %s"):format(
+        message(("0.7.0   %s   %d backpack frames   Syndicator %s"):format(
             dockButton and (NS.db.list and "List" or "Grid") or "Standalone",n,
             Syndicator.API.IsReady() and "ready" or "loading"))
     elseif cmd=="" and dockButton then

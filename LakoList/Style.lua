@@ -1,75 +1,95 @@
 local _, NS=...
-local S={text={.94,.95,.97},muted={.69,.73,.77},accent={.047,.824,.616},gold={1,.8,.29}}
+local folder="Interface\\AddOns\\LakoList\\"
+local function rgb(hex)
+    return {tonumber(hex:sub(1,2),16)/255,tonumber(hex:sub(3,4),16)/255,tonumber(hex:sub(5,6),16)/255}
+end
+local S={
+    rgb=rgb, text=rgb("eceff1"), muted=rgb("a3aab1"), accent=rgb("53efba"), gold=rgb("ffda6f"),
+    bg=rgb("0d0f11"), header=rgb("060709"), edge=rgb("303438"), hover=rgb("202829"),
+    menu=rgb("0c0f11"), menuEdge=rgb("46514e"), selected=rgb("122b25"),
+    count=rgb("9ba3a9"), line=rgb("141619"), missing=rgb("ffb063"), level=rgb("abbacc"),
+    quality={[0]=rgb("9b9b9b"),[1]=rgb("f2f3f4"),[2]=rgb("53e74d"),[3]=rgb("42a5ff")},
+    -- All measurements are WoW UI units. Leave the dock's outside frame to Baganator.
+    width=566, height=520, inset=9, listTop=78, listWidth=548, listHeight=441,
+    footer=37, side=136, gap=6, row=30, section=25, empty=32,
+}
 NS.Style=S
 
--- Adopt the bags font and profile accent if EllesmereUI is active. The
--- fallback is self-contained and doesn't require its inventory module.
 function S.Init()
-    local ui=EllesmereUI
-    if not ui then return end
-    local c=ui.ELLESMERE_GREEN
-    if type(c)=="table" and type(c.r)=="number" and type(c.g)=="number" and type(c.b)=="number" then
-        S.accent[1],S.accent[2],S.accent[3]=c.r,c.g,c.b
-    end
-    if type(ui.GetFontPath)=="function" then
-        local ok,path=pcall(ui.GetFontPath,"bags")
-        if ok and type(path)=="string" and path~="" then S.font=path end
-    end
-    if type(ui.GetFontOutlineFlag)=="function" then
-        local ok,flags=pcall(ui.GetFontOutlineFlag,"bags")
-        if ok and type(flags)=="string" then S.flags=flags end
-    end
+    local locale=GetLocale and GetLocale()
+    if locale=="zhCN" or locale=="zhTW" or locale=="koKR" then return end
+    S.font=folder.."LiberationSans-Regular.ttf"
+    S.bold=folder.."LiberationSans-Bold.ttf"
 end
-function S.Font(region,size)
-    if S.font and region.SetFont then pcall(region.SetFont,region,S.font,size,S.flags or "") end
+function S.Font(region,size,bold)
+    local font=bold and S.bold or S.font or STANDARD_TEXT_FONT
+    if region.lakoFont==font and region.lakoFontSize==size then return end
+    region.lakoFont,region.lakoFontSize=font,size
+    if font and region.SetFont then
+        local ok,result=pcall(region.SetFont,region,font,size,"")
+        if (not ok or result==false) and STANDARD_TEXT_FONT then
+            region:SetFont(STANDARD_TEXT_FONT,size,"")
+        end
+    end
+    if region.SetShadowOffset then region:SetShadowOffset(0,0) end
 end
-function S.Tint(texture,alpha)
-    texture:SetColorTexture(S.accent[1],S.accent[2],S.accent[3],alpha or 1)
+function S.Color(texture,c,alpha)
+    texture:SetColorTexture(c[1],c[2],c[3],alpha or 1)
+end
+function S.Tint(texture,alpha) S.Color(texture,S.accent,alpha) end
+function S.Box(frame,outline,inside)
+    local border=NS.Fill(frame,"BACKGROUND",unpack(outline))
+    local bg=NS.Fill(frame,"BORDER",unpack(inside))
+    bg:ClearAllPoints()
+    bg:SetPoint("TOPLEFT",frame,"TOPLEFT",1,-1)
+    bg:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-1,1)
+    return border,bg
+end
+function S.Line(frame,anchor,c)
+    local t=frame:CreateTexture(nil,"ARTWORK")
+    t:SetPoint(anchor.."LEFT",frame,anchor.."LEFT")
+    t:SetPoint(anchor.."RIGHT",frame,anchor.."RIGHT")
+    t:SetHeight(1)
+    S.Color(t,c)
+    return t
 end
 function S.Window(frame)
-    NS.Fill(frame,"BACKGROUND",.22,.24,.26)
-    local bg=NS.Fill(frame,"BORDER",.052,.057,.064)
-    bg:ClearAllPoints()
-    bg:SetPoint("TOPLEFT",1,-1)
-    bg:SetPoint("BOTTOMRIGHT",-1,1)
+    local outside=frame:CreateTexture(nil,"BACKGROUND",nil,-1)
+    outside:SetPoint("TOPLEFT",frame,"TOPLEFT",-1,1)
+    outside:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",1,-1)
+    S.Color(outside,rgb("050607"))
+    S.Box(frame,rgb("393d42"),S.bg)
     local head=frame:CreateTexture(nil,"ARTWORK")
-    head:SetPoint("TOPLEFT",1,-1)
-    head:SetPoint("TOPRIGHT",-1,-1)
-    head:SetHeight(33)
-    head:SetColorTexture(.025,.027,.033,1)
+    head:SetPoint("TOPLEFT",frame,"TOPLEFT",1,-1)
+    head:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-1,-1)
+    head:SetHeight(34)
+    S.Color(head,S.header)
     local edge=frame:CreateTexture(nil,"ARTWORK")
     edge:SetPoint("TOPLEFT",head,"BOTTOMLEFT")
     edge:SetPoint("TOPRIGHT",head,"BOTTOMRIGHT")
     edge:SetHeight(1)
-    S.Tint(edge,.68)
+    S.Tint(edge)
 end
 
--- Original, small pixel shapes keep a consistent accent at any UI scale.
-function S.Shield(row)
-    local shield=CreateFrame("Frame",nil,row)
-    shield:SetSize(12,14)
-    shield:EnableMouse(false)
-    for i,w in ipairs({12,12,12,12,10,8,4}) do
-        local bar=shield:CreateTexture(nil,"ARTWORK")
-        bar:SetPoint("TOP",shield,"TOP",0,-(i-1)*2)
-        bar:SetSize(w,2)
-        bar:SetColorTexture(1,.79,.19,1)
-    end
-    local shadow=shield:CreateTexture(nil,"OVERLAY")
-    shadow:SetPoint("TOPLEFT",shield,"TOPLEFT",6,-2)
-    shadow:SetSize(4,7)
-    shadow:SetColorTexture(.82,.48,.06,1)
-    return shield
+local icons={bank=0,character=1,slots=2,restore=3,search=4,close=5,down=6,right=7,check=8,shield=9,bags=10}
+local function glyph(t,key)
+    local n=icons[key]
+    local x,y=(n%4)/4,math.floor(n/4)/4
+    t:SetTexCoord(x,x+.25,y,y+.25)
 end
-function S.Caret(button,closed)
-    for i,bar in ipairs(button.arrow) do
-        bar:ClearAllPoints()
-        if closed then
-            bar:SetPoint("LEFT",button,"LEFT",6+i,0)
-            bar:SetSize(1,11-i*2)
-        else
-            bar:SetSize(11-i*2,1)
-            bar:SetPoint("LEFT",button,"LEFT",5+i,3-i)
-        end
-    end
+function S.Icon(parent,key,size,color)
+    local t=parent:CreateTexture(nil,"OVERLAY")
+    t:SetTexture(folder.."Icons.tga")
+    t:SetSize(size,size)
+    glyph(t,key)
+    if color then t:SetVertexColor(unpack(color)) end
+    return t
+end
+function S.Shield(row) return S.Icon(row,"shield",14) end
+function S.Caret(button,closed) glyph(button.arrow,closed and "right" or "down") end
+function S.Close(parent,click)
+    local b=NS.Control(parent,"",click)
+    b.Icon=S.Icon(b,"close",16,rgb("ced1d4"))
+    b.Icon:SetPoint("CENTER")
+    return b
 end

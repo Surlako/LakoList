@@ -8,6 +8,7 @@ local function eq(got,expect,label)
     n=n+1
 end
 local function ok(value,label) eq(not not value,true,label) end
+local function plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","")) end
 local function cached(id,count)
     local i=m.items[id]
     return {itemID=id,itemLink=i.link,itemCount=count or 1,iconTexture=i.icon,quality=i.quality}
@@ -66,13 +67,21 @@ m.put(1,3,nil);m.update()
 eq(v.freeRow.qty:GetText(),"3")
 eq(row("0:4").qty:GetText(),"ilvl 62")
 eq(row("0:2").qty:GetText(),"7")
-eq(v.gold.text:GetText(),"123g 45s 67c")
+eq(plain(v.gold.text:GetText()),"123g 45s 67c")
 m.mouse(v.gold)
-ok(table.concat(GameTooltip.lines," "):find("124g 45s 67c",1,true),"account sum with hidden alts excluded")
+ok(plain(table.concat(GameTooltip.lines," ")):find("124g 45s 67c",1,true),"account sum with hidden alts excluded")
 m.mouse(nil)
+click(v.gold)
+ok(v.gold.panel:IsVisible())
+eq(plain(v.gold.panel.total:GetText()),"124g 45s 67c")
+click(v.gold)
+ok(not v.gold.panel:IsVisible())
 m.money=20002;m.event("PLAYER_MONEY");m.flush()
-eq(v.gold.text:GetText(),"2g 0s 2c")
-if mode=="category" then eq(ns.Style.accent[1],.23);eq(ns.Style.font,"TestFont.ttf") end
+eq(plain(v.gold.text:GetText()),"2g 00s 02c")
+if mode=="category" then
+    eq(ns.Style.accent[1],83/255)
+    ok(ns.Style.font:find("LiberationSans-Regular.ttf",1,true),"preview font independent of external UI")
+end
 search("rare boe ilvl>=61")
 eq(#v.rows,2);eq(v.rows[1].item.name,"Bear Claw")
 search("set");eq(#v.rows,2)
@@ -221,7 +230,7 @@ if host then
     end
 else
     click(ns.window.tools.slots)
-    eq(v:GetHeight(),394)
+    eq(v:GetHeight(),441,"slots menu does not resize the list")
     local function hasKeyring()
         for _,button in ipairs(ns.window.strip.icons) do
             if button:IsVisible() and button.info.id==-2 then return true end
@@ -236,10 +245,11 @@ else
     click(ns.window.tools.character)
     click(ns.window.picker.choices[2])
     eq(v.owner,"Alt-Realm")
-    eq(v.gold.text:GetText(),"1g 0s 0c")
+    eq(plain(v.gold.text:GetText()),"1g 00s 00c")
     eq(#v.rows,1)
     eq(v.rows[1].item.name,"Healing Potion")
     eq(v.freeRow.qty:GetText(),"1")
+    click(ns.window.tools.slots)
     click(v.categories.Keys)
     eq(#v.rows,2)
     eq(v.rows[1].item.name,"A Key")

@@ -1,9 +1,12 @@
-A compact inventory and personal bank list for WoW Forever. Requires **Syndicator**.
+Press **B** outside combat or use `/lakolist window` to open the redesigned backpack. The standalone bank uses the same styling.
 
-- **B** toggles the LakoList backpack out of combat with or without Baganator. If standard bags are open, one press switches to the list. Saved WoW bindings and unrelated actions on B are preserved.
-- **Keys** is now the only category that shows keys in LakoList, including new, grey, saved and missing keys. This also applies to banks, other characters and searches. Your free-slot count stays accurate.
-- **Shortcut settings** are preserved on upgrade. Use `/lakolist keys b` for the new B-only default, `/lakolist keys on` for all bag shortcuts or `/lakolist keys off` to restore normal shortcuts.
+- The 566 × 520 window includes a mint toolbar, search icon, category counts, alternating item rows, collapsible headings and an aligned footer. Fonts and icons are bundled.
+- Click a **quantity** to expand matching stacks. Each indented row targets its own stack. Saved-layout protection also applies to the expanded rows.
+- Click **gold** to pin the character breakdown. Open **Bag slots** without moving the list.
+- Keys remain exclusive to **Keys**. The bank and other characters' inventories remain read-only.
 
-Extract the **-forever.zip** below into `Interface/AddOns` and restart the game. Press **B** or use `/lakolist window`. For WowUp, use the repository URL.
+**Syndicator** is required. Install **LakoBagRestore** for saved layouts, restock targets and layout protection. Baganator and EllesmereUI are optional.
 
-Tested in a Lua 5.1 simulation. Live WoW client testing is still needed.
+Replace the entire `LakoList` folder in `Interface/AddOns` with the one from the attached `-forever.zip` and restart WoW. The new fonts and icons need to be present at startup.
+
+The release was tested in a Lua 5.1 simulation. Live WoW rendering and interactions still need in-game verification.

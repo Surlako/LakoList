@@ -103,7 +103,9 @@ function NS.Scan(host, query, owner, bank)
         local item = {
             id=id, key=key, link=link, name=name, bag=bag, slot=slot, cached=cached,
             class=class, sub=sub, bindType=bindType,
-            category=NS.CategoryFor(bag,class,sub,equip,crafting,quality),
+            -- A legacy bank snapshot can use the current keyring's numeric
+            -- id. In the bank only the item's own class identifies a key.
+            category=NS.CategoryFor(bank and 0 or bag,class,sub,equip,crafting,quality),
             quality=quality or 1,
             count=raw.stackCount or raw.itemCount or 1, maxStack=stack or 1,
             icon=raw.iconFileID or raw.iconTexture or icon or 134400, locked=raw.isLocked,

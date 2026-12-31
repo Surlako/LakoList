@@ -9,7 +9,7 @@ A compact bag and personal bank list for **World of Warcraft Forever**. Find an 
 1. Install and enable **Syndicator** for WoW Forever.
 2. In [Releases](https://github.com/Surlako/LakoList/releases), download the attached archive ending in `-forever.zip`.
 3. Extract the `LakoList` folder into `Interface/AddOns`. Check that `Interface/AddOns/LakoList/LakoList.toc` exists and restart the game.
-4. Press **B** out of combat to toggle the LakoList backpack. You can also use `/lakolist window` or click **List** in Baganator.
+4. Press **B** out of combat or type `/lakolist window` to see the standalone design. The **List** button inside Baganator uses its existing window and size.
 
 For WowUp, select the Forever client and use **Get Addons → Install from URL** with `https://github.com/Surlako/LakoList`.
 
@@ -18,11 +18,11 @@ For WowUp, select the Forever client and use **Get Addons → Install from URL**
 - **B** works with or without Baganator. LakoList leaves other actions assigned to B alone and never changes your saved WoW bindings. If you previously opted out of bag shortcuts, use `/lakolist keys b` to enable the new default.
 - **Keys** is the only category that shows keys, including newly looted and grey keys. Select it before searching for keys in bags, banks or other characters' inventories. A key carried in a regular bag still uses its physical slot.
 - The backpack shows **New**, **Not in a layout**, **In a layout**, then **Junk**. Click a heading to collapse it. Closing the bag clears New labels you saw.
-- **Empty** stays pinned. Duplicate stacks share a total. A click acts on the first physical stack. The list never sorts physical bag slots.
+- **Empty** stays pinned. Matching stacks share a total. Click the **quantity** to show or hide individual stacks, then use an indented row to act on that stack. The main row still acts on the first stack. The list never sorts physical bag slots.
 - **Restock** shows shortages against the active [LakoBagRestore](https://github.com/Surlako/LakoBagRestore) layout, including zero-stock items. An orange `8/15` means seven more are needed. Restock is a filter and never transfers items.
 - **Yellow shields** identify items from any saved LakoBagRestore layout. LakoList blocks merchant sales through these rows. Gear-set membership alone leaves an item sellable. The shield does not control Baganator's grid, other windows, macros or automated selling.
-- **Item levels and cooldowns** appear next to the relevant items. Hover the gold amount to see a total across visible Syndicator character records.
-- A dark, compact layout uses the EllesmereUI bags font and accent when available. EllesmereUI and its Bags module are optional.
+- **Item levels and cooldowns** appear beside the relevant items. Hover the gold amount to see a total across visible Syndicator character records. Click it to pin the breakdown.
+- The standalone window uses a fixed charcoal and mint theme. LakoList includes its fonts and toolbar icons. EllesmereUI and Baganator are optional.
 
 ### Search
 
@@ -58,3 +58,5 @@ Category and quality words can be combined with names. The separate bank and alt
 The complete add-on is in `LakoList/`. Run `python -m pip install lupa==2.9`, then `python tests/run_tests.py` and `python scripts/package.py`. The Lua 5.1 tests simulate the client. Verify rendering, cooldowns, merchant interactions and combat behavior in WoW before relying on them.
 
 The release workflow checks and packages the add-on when its source changes on main. Bump the TOC version to publish a new release. Existing releases stay intact.
+
+The package includes [Liberation Sans](LakoList/Fonts-LICENSE.txt) and a [Lucide icon atlas](LakoList/Icons-LICENSE.txt). The optional [atlas builder](scripts/icons.cjs) documents the versions needed to regenerate it. No build tools are required to play.

@@ -1,23 +1,29 @@
-LakoList 0.6.1  |  WoW Forever 1.60.1
+LakoList 0.7.0  |  WoW Forever 1.60.1
 
 Install or update
 Extract the LakoList folder into Interface/AddOns, replacing the older
 LakoList folder if installed. Check for Interface/AddOns/LakoList/LakoList.toc.
-Enable Syndicator and LakoList. Baganator is optional.
+Enable Syndicator and LakoList. Restart the game after installing the new
+fonts and icons. Baganator and EllesmereUI are optional.
 
-What changed in 0.6.1
+What changed in 0.7.0
+The standalone backpack and bank now use the compact mint and charcoal
+design. Click the quantity to inspect individual stacks. Click the gold
+amount to keep the account breakdown visible. Bag slots open in a menu.
+
+Opening your bags
 Press B out of combat to open the compact LakoList backpack. Press B again
 to close it. The default shortcut works with or without Baganator. It leaves
 Shift+B and custom actions on B alone. See Commands for other settings.
 
 Select Keys to see keys. They stay hidden everywhere else in LakoList,
 including All, Junk, search results and Restock. In Keys, you can search
-for a key, check shortages or view the keyring in the bag slot strip.
+for a key, check shortages or view the keyring in the bag slots menu.
 
 List features
-LakoList uses a dark, compact layout with thin separators, alternating rows
-and a green accent. When EllesmereUI provides a bag font and accent, the
-list uses them. You can keep EllesmereUI Bags disabled.
+LakoList uses its own font and accent to keep the standalone design
+consistent across profiles. The optional Baganator view uses the same
+list inside Baganator's window and adapts to the available space.
 
 A yellow shield marks items in a saved LakoBagRestore layout. LakoList
 blocks merchant clicks and drags on these rows. Membership in an equipment
@@ -27,8 +33,9 @@ tools can still sell items. This feature never changes another add-on.
 
 The selected layout supplies restock targets. A value of 8/15 means you
 have eight of the fifteen saved. Orange indicates a shortage. Click Restock
-to list only shortages, including items at zero, then Back to list to
-return. Missing rows with no stack are read-only. This only tracks supplies.
+to list only shortages, including items at zero. Click Restock again to
+return. A dash means you need a saved layout in LakoBagRestore.
+Missing rows with no stack are read-only. This only tracks supplies.
 To transfer items, use your normal bank or LakoBagRestore at a banker.
 Targets use the backpack and four regular bags and exclude the reagent bag.
 Quantities from bound and unbound copies of the same saved variant count
@@ -37,6 +44,7 @@ toward one target. The combined target appears on the first matching row.
 Equipment shows its item level. A countdown appears on items with a
 cooldown above 1.5 seconds where space allows. Hover the gold amount to
 see the total across characters with visible gold records in Syndicator.
+Click the amount to keep the list open. Click again to close it.
 
 Smart search
 Use a space to combine filters. For example, rare boe ilvl>=50 finds
@@ -70,7 +78,7 @@ Saving, overwriting, deleting or undoing a LakoBagRestore layout updates
 the list automatically. The layout section combines this character's saved
 layouts, including items marked Keep. A shared item appears only once.
 Gear is matched by variant and individual item identity when available.
-The full quantity of a matching stackable item stays on a single row.
+The total for matching stacks stays on the main row when expanded.
 Empty sections are hidden. Without saved layouts, the normal items stay
 together between New and Junk.
 
@@ -106,7 +114,8 @@ on the backpack and personal bank. It leaves the original settings intact.
 If the title bar is crowded, extra buttons appear beside the window.
 
 Compact view
-Open the backpack and choose List if you see the grid. Sorting only
+Press B or type /lakolist window for the complete standalone layout.
+Choose List to use the integrated version within Baganator. Sorting only
 changes the display. Your actual bag and bank slots stay in place.
 
 Category sidebar
@@ -140,12 +149,13 @@ only and does not increase the item count.
 
 Matching stacks share one total on the right. Single items have no number.
 Bound and unbound items stay separate, as do individual pieces of gear.
-The list has no expand buttons or individual bag locations.
+Click the quantity to expand a group or collapse it. Indented stack rows
+show their own quantities. No bag addresses appear in the list.
 
-Use, move or split items as usual. Each row acts on the first matching
-physical stack in bag order. For example, a row showing 15 potions in
-three stacks of 5 lets you pick up one stack of 5. At a vendor, a
-right-click can sell that stack when it is unprotected. To choose a specific stack, use Grid.
+Use, move or split items as usual. The main item name acts on the first
+physical stack in bag order. For example, click 15 beside a potion to
+reveal three stacks of 5. Click Stack 2 to pick up the second stack.
+At a vendor a right-click can sell that stack when it is unprotected.
 Try the controls away from a merchant before selling any gear.
 
 With Baganator
@@ -188,3 +198,8 @@ Compatibility
 Targets Baganator 878, Syndicator 296 and optional LakoBagRestore 1.1.6.
 Tested in a Lua 5.1 simulation. Live WoW behavior still needs verification.
 To remove, disable LakoList and reload the UI.
+
+Included assets
+Liberation Sans regular and bold are distributed under the SIL Open Font
+License in Fonts-LICENSE.txt. The Lucide and Feather icon license notices
+are in Icons-LICENSE.txt. Keep these files together with the add-on.

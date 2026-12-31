@@ -9,6 +9,7 @@ scenarios = {
     "search": [""],
     "restock": [""],
     "protection": [""],
+    "preview": [""],
     "bindings": ["standalone", "baganator", "opted-out", "opted-in"],
     "integration": ["standalone", "baganator", "category"],
 }
