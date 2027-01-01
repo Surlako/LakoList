@@ -1,4 +1,4 @@
-LakoList 0.8.0  |  WoW Forever 1.60.1
+LakoList 0.8.1  |  WoW Forever 1.60.1
 
 Install or update
 Extract the LakoList folder into Interface/AddOns, replacing the older
@@ -6,7 +6,12 @@ LakoList folder if installed. Check for Interface/AddOns/LakoList/LakoList.toc.
 Enable Syndicator and LakoList. Restart the game after installing the new
 fonts and icons. Baganator and EllesmereUI are optional.
 
-What changed in 0.8.0
+What changed in 0.8.1
+The list redraws section titles alongside their counts. Open Reagents,
+directly below All, to find your reagents and see free reagent bag slots.
+Reagents stay out of All, including searches, New and Restock.
+
+Manual categories
 Click the arrow on the right of an item to choose its category. A mint
 arrow marks a manual choice. Select Automatic to restore the category
 shown next to it. Click the quantity to expand stacks as usual.
@@ -132,10 +137,10 @@ Detected keys and keyring items always stay in Keys and have no arrow.
 
 Default categories
 
-All           Matching items except keys, in section order
+All           Matching items except reagents and keys, in section order
+Reagents      Crafting materials, reagents and remaining trade goods
 Gear          Weapons, armor, jewelry, trinkets and equippable profession gear
 Consumables   Food, drinks, potions, explosives, enhancements, ammo and glyphs
-Reagents      Crafting materials, reagents and remaining trade goods
 Keys          Keyring contents and key-class items carried in other bags
 Misc          Other regular items, including recipes and most quest items
 Junk          Grey (poor-quality) items except keys
@@ -152,10 +157,12 @@ If some item data is still loading, its category can change once available.
 On narrow backpacks the sidebar hides counts first, then switches to
 initials. Hover an initial to see the full category name and row count.
 
-The Empty row stays at the top while you scroll or search. Its quantity
-shows free slots in the backpack and four regular bags, including zero
-when full. It excludes the keyring and reagent bag. The row is for display
-only and does not increase the item count.
+The Empty row stays pinned. In Reagents, Empty and the used/total counter
+refer to the equipped reagent bag, even if a reagent is in a regular bag.
+With no reagent bag equipped, both counts are zero. Other bag categories
+count the backpack and four regular bags. The bank always counts its own
+slots. Alt views use the selected character's last Syndicator scan.
+Searching or assigning a category does not change the free slot count.
 
 Matching stacks share one total on the right. Single items have no number.
 Bound and unbound items stay separate, as do individual pieces of gear.

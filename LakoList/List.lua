@@ -341,9 +341,8 @@ local function makeDivider(view,index)
     S.Line(bar,"BOTTOM",S.rgb("25292d"))
     bar.arrow=S.Icon(bar,"down",14,S.accent)
     bar.arrow:SetPoint("LEFT",bar,"LEFT",6,0)
-    bar.title=label(bar,"GameFontNormalSmall","LEFT",S.rgb("d4dade"))
-    S.Font(bar.title,12,true)
-    bar.title:SetText(headings[index])
+    bar.title=label(bar,"GameFontHighlightSmall","LEFT",S.rgb("d4dade"))
+    bar.title:SetJustifyV("MIDDLE")
     bar.title:SetPoint("LEFT",bar,"LEFT",26,0)
     bar.total=label(bar,"GameFontHighlightSmall","RIGHT",S.count)
     bar.total:SetPoint("RIGHT",bar,"RIGHT",-11,0)
@@ -562,10 +561,15 @@ function NS.Draw(view)
             seenBars[heading]=true
             bar:SetSize(view.width,h)
             bar:SetPoint("TOPLEFT",view,"TOPLEFT",view.left,-top)
-            bar.title:SetWidth(view.width-56)
             bar.total:SetText(entry.total)
             S.Caret(bar,view.collapsed[heading])
             bar:Show()
+            -- Draw the caption with the same font as the count, after the
+            -- bar has real dimensions. Reapply it when a divider is reused.
+            local available=view.width-26-11-8-bar.total:GetStringWidth()
+            bar.title:SetSize(math.max(1,available),h)
+            bar.title:SetText(headings[heading])
+            bar.title:Show()
         else
             local key=(entry.part and "stack:" or "")..entry.item.key
             local row=view.cache[key] or makeRow(view,entry)
@@ -603,16 +607,15 @@ function NS.Rebuild(view,reset)
     view.query=q
     view.readOnly=view.bank or (view.owner and view.owner~=Syndicator.API.GetCurrentCharacter()) or false
     -- Layout totals are calculated before search or categories can hide stacks.
-    local items,free,capacity,missing,unavailable,containers=NS.Scan(view.host,"",view.owner,view.bank)
+    local items,free,capacity,missing,unavailable,containers=NS.Scan(view.host,"",view.owner,view.bank,view.category)
     view.unavailable=unavailable
     view.missing,view.free,view.capacity=missing,free,capacity
     view.stamp=view.stamp+1
     view.shortages,view.activeLayout=0,nil
-    local layouts,absent,keyShortages
+    local layouts,absent
     if not view.readOnly then
         NS.MarkLootItems(items)
-        layouts,absent,view.shortages,view.activeLayout,keyShortages=NS.MarkLayoutItems(items,missing)
-        if view.category=="Keys" then view.shortages=keyShortages end
+        layouts,absent,view.shortages,view.activeLayout=NS.MarkLayoutItems(items,missing,view.category)
         view.layoutRevision=NS.LayoutRevision()
         if not layouts then view.activeLayout=nil end
         if q:lower():find("%f[%a]set%f[%A]") then NS.MarkGearSets(items) end
@@ -628,6 +631,7 @@ function NS.Rebuild(view,reset)
     view.empty:SetText((unavailable and (view.bank and "Visit the bank on this character to save its contents." or "No saved bags for this character.")) or
         (NS.WantsMissing(q) and not view.readOnly and not view.activeLayout and "Select a saved LakoBagRestore layout.") or
         (q~="" and "No matching items") or
+        (view.category=="Reagents" and (view.bank and "No reagents in this bank" or "No reagents in your bags")) or
         (view.category=="Keys" and (view.bank and "No keys in this bank" or "No keys in your bags")) or
         (view.category=="Junk" and (view.bank and "No junk in this bank" or "No junk in your bags")) or "No items to show")
     if view.window then NS.RefreshTools(view.window,containers) end

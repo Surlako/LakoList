@@ -13,8 +13,8 @@ local function cached(id,count)
     local i=m.items[id]
     return {itemID=id,itemLink=i.link,itemCount=count or 1,iconTexture=i.icon,quality=i.quality}
 end
-m.characters[m.player]={money=17,details={},bankTabs={{slots={cached(2,7),cached(4),cached(3),cached(6),{}}}}}
-m.characters["Alt-Realm"]={money=10000,details={},bags={{cached(2,3),cached(6),{}},{},{},{},{},{},{cached(9)}}}
+m.characters[m.player]={money=17,details={},bankTabs={{slots={cached(2,7),cached(4),cached(3),cached(6),cached(1,4),{}}}}}
+m.characters["Alt-Realm"]={money=10000,details={},bags={{cached(2,3),cached(6),{}},{},{},{},{},{cached(1,7),{},{}},{cached(9)}}}
 m.characters["Quiet-Realm"]={money=900000,details={show={gold=false}}}
 m.characters["Hidden-Realm"]={money=5000,details={hidden=true}}
 C_EquipmentSet={GetEquipmentSetIDs=function() return {90} end,GetItemIDs=function() return {[16]=4} end,
@@ -31,11 +31,35 @@ local v=host and ns.views[host] or ns.window.list
 local function search(q) v.search:SetText(q);m.flush() end
 local function click(b) ok(b:IsVisible(),"visible before click");b:Click();m.flush() end
 local function row(key) return v.cache[key] end
-eq(#v.rows,9)
+eq(#v.rows,8)
 eq(v.rows[1].item.name,"Bear Claw")
 eq(v.freeRow.qty:GetText(),"3")
-eq(v.rows[8].item.name,"Ash")
-eq(v.categories.All.total:GetText(),"9")
+eq(v.rows[7].item.name,"Ash")
+eq(v.categories.All.total:GetText(),"8")
+eq(v.categories.Reagents.total:GetText(),"1")
+search("zircon")
+eq(#v.rows,0,"a reagent name cannot surface it in All")
+click(v.categories.Reagents)
+eq(#v.rows,1)
+eq(v.rows[1].count,5,"both regular and reagent bag stacks")
+eq(v.freeRow.qty:GetText(),"4","only the reagent bag contributes free slots")
+if v.usage then eq(v.usage:GetText(),"1 / 5") end
+search("no matches")
+eq(v.freeRow.qty:GetText(),"4")
+-- Four more occupied reagent slots even though the search hides every row.
+for slot=2,5 do m.put(5,slot,1,"Zircon",7,{stack=20,n=20}) end
+m.update()
+eq(v.freeRow.qty:GetText(),"0","full reagent bag")
+if v.usage then eq(v.usage:GetText(),"5 / 5") end
+for slot=2,5 do m.put(5,slot,nil) end
+m.update()
+eq(v.freeRow.qty:GetText(),"4","freed slots update while the tab is open")
+search("reagents")
+eq(#v.rows,1)
+click(v.categories.All)
+eq(#v.rows,0)
+eq(v.freeRow.qty:GetText(),"3")
+search("")
 eq(v.categories.Keys.total:GetText(),"2")
 search("key")
 eq(#v.rows,0,"name search cannot surface keys in All")
@@ -52,7 +76,7 @@ search("")
 local grey=m.put(1,3,10,"Rusty Key",13,{q=0})
 m.event("CHAT_MSG_LOOT",LOOT_ITEM_SELF:format(grey.link))
 m.update()
-eq(#v.rows,9,"a new key stays out of All")
+eq(#v.rows,8,"a new key stays out of All")
 eq(v.freeRow.qty:GetText(),"2","a hidden key still occupies its slot")
 eq(v.categories.Keys.total:GetText(),"3")
 eq(v.categories.Junk.total:GetText(),"2","grey keys stay out of Junk")
@@ -105,7 +129,7 @@ LakoBagRestoreDB={activeLayoutID=1,layouts={
     {name="Farm",id=2,snapshot={entries={entry(8,9)}}}}}
 m.flush(9)
 eq(v.shortages,2)
-eq(#v.rows,9)
+eq(#v.rows,8)
 search("layout keys")
 eq(#v.rows,0,"saved keys stay out of All")
 click(v.categories.Keys)
@@ -136,7 +160,7 @@ ok(not row("0:4").shield:IsVisible(),"set-only duplicate")
 ok(v.bars[3]:IsVisible(),"layout section")
 click(v.bars[3])
 ok(v.bars[3]:IsVisible() and not row("0:2"):IsVisible(),"collapsed")
-eq(v.categories.All.total:GetText(),"9")
+eq(v.categories.All.total:GetText(),"8")
 click(v.restock)
 eq(v.search:GetText(),"missing")
 eq(#v.rows,2)
@@ -190,6 +214,13 @@ eq(#b.rows,3)
 eq(b.rows[1].item.name,"Bear Claw")
 eq(b.rows[3].item.name,"Ash")
 eq(b.freeRow.qty:GetText(),"1")
+eq(b.bars[4].title:GetText(),"Junk")
+eq(b.bars[4].title:IsVisible(),true)
+click(b.categories.Reagents)
+eq(#b.rows,1)
+eq(b.rows[1].item.name,"Zircon")
+eq(b.freeRow.qty:GetText(),"1","bank retains bank capacity")
+eq(b.usage:GetText(),"5 / 6")
 eq(b.categories.Keys.total:GetText(),"1")
 click(b.categories.Keys)
 eq(#b.rows,1)
@@ -249,6 +280,12 @@ else
     eq(#v.rows,1)
     eq(v.rows[1].item.name,"Healing Potion")
     eq(v.freeRow.qty:GetText(),"1")
+    click(v.categories.Reagents)
+    eq(#v.rows,1)
+    eq(v.rows[1].count,7)
+    eq(v.freeRow.qty:GetText(),"2","use the selected alt's reagent bag")
+    eq(v.usage:GetText(),"1 / 3")
+    click(v.categories.All)
     click(ns.window.tools.slots)
     click(v.categories.Keys)
     eq(#v.rows,2)

@@ -17,6 +17,7 @@ For WowUp, select the Forever client and use **Get Addons → Install from URL**
 
 - **B** works with or without Baganator. LakoList leaves other actions assigned to B alone and never changes your saved WoW bindings. If you previously opted out of bag shortcuts, use `/lakolist keys b` to enable the new default.
 - **Change category** with the small arrow at the right of an item. A mint arrow marks a manual choice. Select **Automatic** to restore the category shown beside it. Each choice is saved for the logged-in character and applies to all copies of that item in bags, bank, alt previews and Restock.
+- **Reagents** sits directly under **All**. Items assigned to Reagents appear only there, including searches, fresh loot and Restock. In that tab, **Empty** and the used/total counter refer to the equipped reagent bag. The bank keeps its own slot count.
 - **Keys** is the only category that shows keys, including newly looted and grey keys. Select it before searching for keys in bags, banks or other characters' inventories. A key carried in a regular bag still uses its physical slot.
 - The backpack shows **New**, **Not in a layout**, **In a layout**, then **Junk**. Click a heading to collapse it. Closing the bag clears New labels you saw.
 - **Empty** stays pinned. Matching stacks share a total. Click the **quantity** to show or hide individual stacks, then use an indented row to act on that stack. The main row still acts on the first stack. The list never sorts physical bag slots.

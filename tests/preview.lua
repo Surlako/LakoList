@@ -99,23 +99,44 @@ eq(v.search.clearButton:IsShown(),false)
 size(v,548,441)
 anchor(v,"TOPLEFT",f,"TOPLEFT",9,-78)
 size(v.sidebar,136,404)
-for i,cat in ipairs({"All","Gear","Consumables","Reagents","Keys","Misc","Junk"}) do
+for i,cat in ipairs({"All","Reagents","Gear","Consumables","Keys","Misc","Junk"}) do
     local b=v.categories[cat]
     size(b,134,34)
     anchor(b,"TOPLEFT",v.sidebar,"TOPLEFT",1,-5-(i-1)*34)
-    eq(b.total:GetText(),tostring(({11,2,4,1,1,1,3})[i]),cat)
+    eq(b.total:GetText(),tostring(({10,1,2,4,1,1,3})[i]),cat)
 end
 size(v.freeRow,404,32)
 anchor(v.freeRow,"TOPLEFT",v,"TOPLEFT",143,-1)
 eq(v.freeRow.qty:GetText(),"63")
-for i,top in ipairs({111,196,281,426}) do
+local captions={"New","Not in a layout","In a layout","Junk"}
+local function checkCaption(i)
+    local bar=v.bars[i]
+    eq(bar.title:IsVisible(),true,captions[i])
+    eq(bar.title:GetText(),captions[i])
+    eq(bar.total:GetText(),tostring(({1,2,4,3})[i]))
+    eq(bar.title:GetHeight(),bar:GetHeight())
+    eq(bar.title:IsTruncated(),false)
+    eq(26+bar.title:GetWidth()+8+bar.total:GetStringWidth()<=bar:GetWidth()-11,true)
+end
+for i,top in ipairs({111,166,251,396}) do
     local bar=v.bars[i]
     eq(bar:IsVisible(),true)
     size(bar,404,25)
     anchor(bar,"TOPLEFT",v,"TOPLEFT",143,78-top)
+    checkCaption(i)
+    bar.title:SetText("")
+    bar.title:Hide()
 end
-local expected={"0:11","0:10","0:1","0:2","0:3","0:4","0:5","0:6","0:7"}
-for i,y in ipairs({136,166,221,251,306,336,366,396,451}) do
+ns.Draw(v)
+for i,bar in ipairs(v.bars) do
+    checkCaption(i)
+    click(bar)
+    checkCaption(i)
+    click(bar)
+    checkCaption(i)
+end
+local expected={"0:11","0:1","0:2","0:3","0:4","0:5","0:6","0:7","0:8"}
+for i,y in ipairs({136,191,221,276,306,336,366,421,451}) do
     local row=v.cache[expected[i]]
     eq(row:IsVisible(),true)
     size(row,404,30)
@@ -123,8 +144,8 @@ for i,y in ipairs({136,166,221,251,306,336,366,396,451}) do
     size(row.tile,24,24)
     anchor(row.title,"LEFT",row,"LEFT",38,0)
     eq(row.title.font[2],14)
-    eq(row.stripe:IsShown(),i%2==0)
-    eq(row.shield:IsVisible(),i>=5 and i<=8)
+    eq(row.stripe:IsShown(),i>1 and i%2==1)
+    eq(row.shield:IsVisible(),i>=4 and i<=7)
     eq(row.button.Icon.texture,m.bags[0][tonumber(expected[i]:match(":(%d+)"))].iconFileID)
     eq(row.button.BattlepayItemTexture:IsShown(),false)
     eq(row.button.IconBorder:IsShown(),false)
@@ -138,7 +159,16 @@ eq(v.cache["0:6"].timer:GetText(),"41m")
 eq(v.cache["0:3"].qty.textColor[2],176/255)
 eq(v.cache["0:4"].qty.textColor[2],239/255)
 eq(v.cache["0:1"].title.textColor[3],1)
-eq(v.count:GetText(),"11 items")
+eq(v.count:GetText(),"10 items")
+click(v.categories.Reagents)
+eq(v.rows[1].item.name,"Red Crystal")
+eq(v.bars[1].title:GetText(),"New")
+eq(v.freeRow.qty:GetText(),"0","no reagent bag equipped")
+eq(v.usage:GetText(),"0 / 0")
+click(v.categories.All)
+eq(v.cache["0:10"]:IsVisible(),false)
+eq(v.freeRow.qty:GetText(),"63")
+eq(v.usage:GetText(),"13 / 76")
 anchor(v.count,"LEFT",v,"BOTTOMLEFT",146,18.5)
 size(v.restock,136,25)
 anchor(v.restock,"BOTTOMLEFT",v,"BOTTOMLEFT",0,6)
@@ -175,7 +205,7 @@ for row in pairs(bank.active) do assert(not row.button and not row.saleGuard) en
 click(f.tools.bank)
 eq(ns.bankWindow:IsShown(),false)
 click(v.cache["0:11"].expand)
-eq(#v.rows,11)
+eq(#v.rows,10)
 eq(v.cache["0:11"].qty:GetText(),"15")
 for slot=11,13 do
     local part=v.cache["stack:0:"..slot]

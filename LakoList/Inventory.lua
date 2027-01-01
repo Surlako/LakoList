@@ -6,7 +6,7 @@ local getInstant = C_Item.GetItemInfoInstant or GetItemInfoInstant
 local classes = Enum.ItemClass or {}
 local poor = (Enum.ItemQuality and Enum.ItemQuality.Poor) or 0
 local keyring = Enum.BagIndex.Keyring or KEYRING_CONTAINER or -2
-local reagentBag = Enum.BagIndex.ReagentBag
+local reagentBag = Enum.BagIndex.ReagentBag or 5
 
 -- Use stable IDs instead of localized names or tooltip text. Where an item
 -- can also be used for crafting, its primary use takes precedence.
@@ -24,7 +24,7 @@ function NS.CategoryFor(bag, class, sub, equip, crafting, quality)
     end
     if class == (classes.Reagent or 5) or class == (classes.Tradegoods or 7)
         or (class == (classes.Miscellaneous or 15) and sub == 1) or crafting
-        or (class == nil and reagentBag and bag == reagentBag) then
+        or (class == nil and bag == reagentBag) then
         return "Reagents"
     end
     return "Misc"
@@ -76,8 +76,15 @@ end
 
 -- Only the player's carried items may create live container buttons.
 -- Cached snapshots never use a real bag/slot to fetch tooltips or handle clicks.
-function NS.Scan(host, query, owner, bank)
+function NS.Scan(host, query, owner, bank, category)
     local items, free, capacity, missing = {}, 0, 0, {}
+    -- Scan everything for the list. Only physical containers determine
+    -- Empty and the used/total display, regardless of search or assignments.
+    local reagentOnly = category=="Reagents" and not bank
+    local function countSlots(bag,regular)
+        if reagentOnly then return bag==reagentBag end
+        return regular
+    end
     local cached = bank or (owner and owner ~= API.GetCurrentCharacter()) or false
     local sources = not cached and visibleSources(host) or {}
     query = string.lower(query or "")
@@ -133,7 +140,7 @@ function NS.Scan(host, query, owner, bank)
         local available = false
         for _, container in ipairs(containers) do
             if container.size > 0 then available = true end
-            if container.regular then
+            if countSlots(container.id,container.regular) then
                 capacity = capacity + container.size
                 free = free + container.size - container.used
             end
@@ -146,16 +153,20 @@ function NS.Scan(host, query, owner, bank)
     end
     for _, bag in ipairs(indexes) do
         local size = API.GetContainerNumSlots(bag) or 0
-        local regular = bag >= 0 and bag <= 4
-        if regular then capacity = capacity + size end
+        local counted = countSlots(bag,bag >= 0 and bag <= 4)
+        if counted then capacity = capacity + size end
         for slot=1,size do
             local raw = C_Container.GetContainerItemInfo(bag,slot)
             if raw and raw.itemID then
                 add(raw,bag,slot)
-            elseif regular and not raw then
+            elseif counted and not raw then
                 free = free + 1
             end
         end
+    end
+    if reagentOnly and capacity>0 and C_Container.GetContainerNumFreeSlots then
+        local remaining=C_Container.GetContainerNumFreeSlots(reagentBag)
+        if remaining and remaining>=0 and remaining<=capacity then free=remaining end
     end
     return items,free,capacity,missing,false
 end

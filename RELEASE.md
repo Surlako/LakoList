@@ -1,10 +1,7 @@
-Click the **arrow** beside an item and choose a category. The arrow turns mint when you’ve made a manual choice. Choose **Automatic** to undo it.
+- Section titles now use the same font as the visible counts and redraw whenever the list shows a separator.
+- **Reagents** is directly below **All**. Items assigned to Reagents appear only there, including fresh loot, searches and Restock.
+- In the backpack's **Reagents** tab, **Empty** shows free reagent bag slots. The top counter shows used and total reagent bag slots. Other tabs and the bank keep their usual counts.
 
-- The logged-in character’s choices apply to all copies of an item, including new loot, expanded stacks, bank and alt previews, and Restock.
-- Sidebar counts and category searches update with your choices. Click the quantity to expand a stack as usual.
-- Items you put in **Keys** are visible only there. Detected keys stay in **Keys**.
-- Assigning **Junk** only changes the list. It never moves, sells or flags items and leaves saved-layout protection intact.
+The update preserves saved category choices and layouts. Update through WowUp or replace the `LakoList` folder in `Interface/AddOns` with the one from the attached `-forever.zip`. If you're updating from 0.8.0, use `/reload`.
 
-Replace the `LakoList` folder in `Interface/AddOns` with the one from the attached `-forever.zip` and restart WoW. **Syndicator** is required. Baganator, EllesmereUI and LakoBagRestore are optional.
-
-Tested in a Lua 5.1 simulation. Live WoW rendering and interactions still need in-game verification.
+Tested with the Lua 5.1 client simulation. The separator fix still needs visual confirmation in WoW Forever.

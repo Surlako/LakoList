@@ -378,7 +378,7 @@ local function command(input)
     elseif cmd=="status" then
         local n=0
         for _ in pairs(hosts) do n=n+1 end
-        message(("0.8.0   %s   %d backpack frames   Syndicator %s"):format(
+        message(("0.8.1   %s   %d backpack frames   Syndicator %s"):format(
             dockButton and (NS.db.list and "List" or "Grid") or "Standalone",n,
             Syndicator.API.IsReady() and "ready" or "loading"))
     elseif cmd=="" and dockButton then

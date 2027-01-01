@@ -169,7 +169,7 @@ end
 -- Each matching stack stays intact, even when the saved amount has changed.
 -- Reserve exact gear copies first. For older saves or unavailable GUID APIs,
 -- prefer saved slots and cap the fallback at the number of saved copies.
-function NS.MarkLayoutItems(items,missingIDs)
+function NS.MarkLayoutItems(items,missingIDs,category)
     NS.LayoutRevision()
     local used,preferred,other,stock={},{},{},{}
     for _,item in ipairs(items) do
@@ -212,14 +212,14 @@ function NS.MarkLayoutItems(items,missingIDs)
             end
         end
     end
-    local absent,shortages,keyShortages={},0,0
+    local absent,shortages={},0
+    local scope=NS.CategoryScope(category)
     for _,record in ipairs(targets) do
         local total=stock[record]
         if total then
             local short=math.max(0,record.target-total.count)
-            if short>0 then
-                if total[1].category=="Keys" then keyShortages=keyShortages+1
-                else shortages=shortages+1 end
+            if short>0 and NS.CategoryScope(total[1].category)==scope then
+                shortages=shortages+1
             end
             -- LakoBagRestore pools binding states. Count both, but show
             -- a single target on the first display group for this variant.
@@ -232,9 +232,8 @@ function NS.MarkLayoutItems(items,missingIDs)
         elseif record.stackable then
             local item=absentItem(record,missingIDs)
             absent[#absent+1]=item
-            if item.category=="Keys" then keyShortages=keyShortages+1
-            else shortages=shortages+1 end
+            if NS.CategoryScope(item.category)==scope then shortages=shortages+1 end
         end
     end
-    return next(byKey)~=nil,absent,shortages,activeName,keyShortages
+    return next(byKey)~=nil,absent,shortages,activeName
 end

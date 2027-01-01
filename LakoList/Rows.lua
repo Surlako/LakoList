@@ -55,7 +55,13 @@ function NS.Rows(stacks)
     return result
 end
 
-NS.CategoryNames = {"All", "Gear", "Consumables", "Reagents", "Keys", "Misc", "Junk"}
+NS.CategoryNames = {"All", "Reagents", "Gear", "Consumables", "Keys", "Misc", "Junk"}
+
+-- Restock and its count use the same exclusions as the list itself.
+function NS.CategoryScope(category)
+    if category=="Reagents" or category=="Keys" then return category end
+    return "All"
+end
 
 -- A saved preference follows an item ID across slots and snapshots. Keep
 -- the game classification for equipment lookups, key safety and stack IDs.
@@ -82,15 +88,14 @@ function NS.SetCategory(item,choice)
     NS.QueueRefresh()
 end
 
--- Build All separately so a search or a New/layout marker can never
--- surface a key outside Keys. Keep the existing sort order in both lists.
+-- Apply exclusions after search and manual assignments, even for fresh loot.
 function NS.ByCategory(rows)
     local sets = {}
     for _, name in ipairs(NS.CategoryNames) do sets[name] = {} end
     for _, entry in ipairs(rows) do
         local list = sets[entry.item.category] or sets.Misc
         list[#list+1] = entry
-        if list ~= sets.Keys then sets.All[#sets.All+1] = entry end
+        if NS.CategoryScope(entry.item.category)=="All" then sets.All[#sets.All+1] = entry end
     end
     return sets
 end
