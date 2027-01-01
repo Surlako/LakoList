@@ -13,18 +13,22 @@ A compact bag and personal bank list for **World of Warcraft Forever**. Find an 
 
 For WowUp, select the Forever client and use **Get Addons → Install from URL** with `https://github.com/Surlako/LakoList`.
 
+## Window style
+
+With third-party skinning enabled for LakoList, **EllesmereUI** styles the standalone backpack and bank frames, search fields, close buttons and panels. Fonts and accent colors follow your EllesmereUI settings. If skinning is unavailable or disabled, LakoList uses a dark, neutral theme and bundled fonts. The docked list keeps Baganator's window.
+
 ## Using the list
 
 - **B** works with or without Baganator. LakoList leaves other actions assigned to B alone and never changes your saved WoW bindings. If you previously opted out of bag shortcuts, use `/lakolist keys b` to enable the new default.
-- **Change category** with the small arrow at the right of an item. A mint arrow marks a manual choice. Select **Automatic** to restore the category shown beside it. Each choice is saved for the logged-in character and applies to all copies of that item in bags, bank, alt previews and Restock.
+- **All**, **Reagents**, **Keys** and **Junk** are the four tabs. Each shows one continuous list with no section headings or separators. **All** includes junk and excludes reagents and keys.
+- **Change category** with the arrow at the right of an item. A highlighted arrow marks a manual choice. Choose a tab or select **Automatic** to restore the detected category. Each choice is saved for the logged-in character and applies to all copies of that item in bags, bank, alt previews and Restock. Previous assignments to Gear, Consumables or Misc now appear in **All**.
 - **Reagents** sits directly under **All**. Items assigned to Reagents appear only there, including searches, fresh loot and Restock. In that tab, **Empty** and the used/total counter refer to the equipped reagent bag. The bank keeps its own slot count.
 - **Keys** is the only category that shows keys, including newly looted and grey keys. Select it before searching for keys in bags, banks or other characters' inventories. A key carried in a regular bag still uses its physical slot.
-- The backpack shows **New**, **Not in a layout**, **In a layout**, then **Junk**. Click a heading to collapse it. Closing the bag clears New labels you saw.
+- Fresh loot appears first with a **New** label. The backpack then lists regular items, saved layout items and junk, each in alphabetical order. Closing the bag clears New labels you saw.
 - **Empty** stays pinned. Matching stacks share a total. Click the **quantity** to show or hide individual stacks, then use an indented row to act on that stack. The main row still acts on the first stack. The list never sorts physical bag slots.
 - **Restock** shows shortages against the active [LakoBagRestore](https://github.com/Surlako/LakoBagRestore) layout, including zero-stock items. An orange `8/15` means seven more are needed. Restock is a filter and never transfers items.
 - **Yellow shields** identify items from any saved LakoBagRestore layout. LakoList blocks merchant sales through these rows. Gear-set membership alone leaves an item sellable. The shield does not control Baganator's grid, other windows, macros or automated selling.
 - **Item levels and cooldowns** appear beside the relevant items. Hover the gold amount to see a total across visible Syndicator character records. Click it to pin the breakdown.
-- The standalone window uses a fixed charcoal and mint theme. LakoList includes its fonts and toolbar icons. EllesmereUI and Baganator are optional.
 
 You can move a regular item into **Keys** and change it back from that tab. Detected keys and keyring items stay in **Keys**. Assigning **Junk** changes the list only. It never sells the item, flags it for a vendor or changes layout protection.
 
@@ -39,6 +43,7 @@ You can move a regular item into **Keys** and change it back from that tab. Dete
 | `protected` | Yellow-shield items in the live backpack |
 | `new` | Newly looted items |
 | `layout` | Saved layout items |
+| `gear`, `consumables` or `misc` | Items of that type in the current tab, even after manual reassignment |
 
 Category and quality words can be combined with names. The separate bank and alt views use Syndicator's last scan, remain read-only and keep their alphabetical order with Junk last. Visit a banker on each character to refresh its bank data.
 

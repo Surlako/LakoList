@@ -2,7 +2,8 @@ local _, NS = ...
 local classes=Enum.ItemClass or {}
 local bind=Enum.ItemBind or {}
 local rarity={poor=0,common=1,uncommon=2,rare=3,epic=4,legendary=5,artifact=6,heirloom=7}
-local categories={gear="Gear",consumables="Consumables",reagents="Reagents",keys="Keys",misc="Misc",junk="Junk"}
+local categories={reagents="Reagents",keys="Keys",junk="Junk"}
+local itemTypes={gear="Gear",consumables="Consumables",misc="Misc"}
 local compare={
     [">"]=function(a,b) return a>b end, [">="]=function(a,b) return a>=b end,
     ["<"]=function(a,b) return a<b end, ["<="]=function(a,b) return a<=b end,
@@ -37,6 +38,8 @@ local function criterion(word)
     if q then return function(row,item) return item.quality==q end end
     local category=categories[word]
     if category then return function(row,item) return item.category==category end end
+    local kind=itemTypes[word]
+    if kind then return function(row,item) return (item.itemType or item.category)==kind end end
     local op,n=word:match("^ilvl([<>=]+)(%d+)$")
     local test=compare[op]
     if test then

@@ -1,20 +1,22 @@
-LakoList 0.8.1  |  WoW Forever 1.60.1
+LakoList 0.9.0  |  WoW Forever 1.60.1
 
 Install or update
 Extract the LakoList folder into Interface/AddOns, replacing the older
 LakoList folder if installed. Check for Interface/AddOns/LakoList/LakoList.toc.
-Enable Syndicator and LakoList. Restart the game after installing the new
-fonts and icons. Baganator and EllesmereUI are optional.
+Enable Syndicator and LakoList. Restart the game after installation.
+Baganator and EllesmereUI are optional.
 
-What changed in 0.8.1
-The list redraws section titles alongside their counts. Open Reagents,
-directly below All, to find your reagents and see free reagent bag slots.
-Reagents stay out of All, including searches, New and Restock.
+What changed in 0.9.0
+The sidebar now shows only All, Reagents, Keys and Junk.
+Each tab shows one continuous list below Empty. There are no section
+headings or separators. Previously folded sections show all their items.
+The standalone windows now support EllesmereUI skins.
 
 Manual categories
-Click the arrow on the right of an item to choose its category. A mint
-arrow marks a manual choice. Select Automatic to restore the category
-shown next to it. Click the quantity to expand stacks as usual.
+Click the arrow on the right of an item to choose any of the four tabs.
+A highlighted arrow marks a manual choice. Select Automatic to restore
+the detected category. Old assignments to Gear, Consumables and Misc now
+appear in All. Click the quantity to expand stacks as usual.
 
 Opening your bags
 Press B out of combat to open the compact LakoList backpack. Press B again
@@ -26,9 +28,11 @@ including All, Junk, search results and Restock. In Keys, you can search
 for a key, check shortages or view the keyring in the bag slots menu.
 
 List features
-LakoList uses its own font and accent to keep the standalone design
-consistent across profiles. The optional Baganator view uses the same
-list inside Baganator's window and adapts to the available space.
+With third-party skinning enabled for LakoList, EllesmereUI styles the
+standalone backpack and bank frames, search fields, close buttons and
+panels. Fonts and accent colors follow your EllesmereUI settings. If
+skinning is unavailable or disabled, LakoList uses a dark neutral theme
+and bundled fonts. The docked list adapts to Baganator's window.
 
 A yellow shield marks items in a saved LakoBagRestore layout. LakoList
 blocks merchant clicks and drags on these rows. Membership in an equipment
@@ -61,17 +65,15 @@ unbound blue bind-on-equip gear of item level 50 or higher.
   food              Food and drinks
   layout            Saved layout items
   gear ilvl<60      Gear below item level 60
-You can also use item names, category names, quality words, boe and potion.
+Use gear, consumables or misc to search by item type within a tab, even
+after a manual category change. You can also use item names, reagents,
+keys, junk, quality words, boe and potion.
 Advanced Baganator and Syndicator expressions remain available.
 
-Backpack sections
-The live backpack keeps Empty pinned at the top. In the list, each item
-appears once, in the first applicable section below.
-
-  New               Fresh loot, most recent first, with a small New label
-  Not in a layout   Other regular items, A-Z
-  In a layout       Items from any of your saved layouts, A-Z
-  Junk              Items in the Junk category, A-Z
+Backpack order
+Empty stays pinned at the top. Fresh loot appears directly below it,
+newest first, with a small New label. The backpack then lists regular
+items, saved layout items and junk, each in alphabetical order.
 
 New takes precedence even for grey items and saved gear. A newly looted
 stack updates the existing total. Hovering leaves the row in place.
@@ -80,17 +82,11 @@ stay marked until viewed or until the session ends. /lakolist seen clears
 all New labels at once. New loot respects your current category and search.
 
 Saving, overwriting, deleting or undoing a LakoBagRestore layout updates
-the list automatically. The layout section combines this character's saved
-layouts, including items marked Keep. A shared item appears only once.
+the list automatically. LakoList checks all this character's saved layouts,
+including items marked Keep. A shared item appears only once.
 Gear is matched by variant and individual item identity when available.
 The total for matching stacks stays on the main row when expanded.
-Empty sections are hidden. Without saved layouts, the normal items stay
-together between New and Junk.
-
-Only the live backpack uses these sections. The bank and cached characters
-retain their A-Z order with the Junk category last.
-Click any section heading to fold or expand it. Search temporarily reveals
-matches and preserves the sections you folded.
+The bank and cached characters retain their A-Z order with junk last.
 
 Backpack and bank shortcuts
 In /lakolist window the four buttons at the top left are, in order,
@@ -130,19 +126,16 @@ all copies, including future loot, bank and alt previews and restock rows.
 You can change a category in any of these views. The item stays in its
 original slot. Your choice updates the counts and category search filters.
 If you change an item while filtering by its old category, look for it in
-the new tab. All is a combined view and cannot be assigned.
+the new tab. Choose All to treat an item as a regular item.
 
 You can put an item into Keys. Open Keys to find it and change it back.
 Detected keys and keyring items always stay in Keys and have no arrow.
 
 Default categories
 
-All           Matching items except reagents and keys, in section order
+All           Regular items and junk, excluding reagents and keys
 Reagents      Crafting materials, reagents and remaining trade goods
-Gear          Weapons, armor, jewelry, trinkets and equippable profession gear
-Consumables   Food, drinks, potions, explosives, enhancements, ammo and glyphs
 Keys          Keyring contents and key-class items carried in other bags
-Misc          Other regular items, including recipes and most quest items
 Junk          Grey (poor-quality) items except keys
 
 Junk includes assigned items even while they have a New label. Choosing

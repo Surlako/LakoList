@@ -55,7 +55,7 @@ function NS.MarkGearSets(items)
             end
             local bgr=item.source and item.source.BGR
             if bgr and item.id==bgr.itemID then addBagSets(names,bgr.setInfo) end
-            local original=item.autoCategory or item.category
+            local original=item.itemType or item.autoCategory or item.category
             if item.link and (original=="Gear" or original=="Junk") then
                 if type(eq)=="table" then addBagSets(names,query(eq.GetSetsForItem,eq,item.link)) end
                 local ref=type(rack)=="table" and query(ItemRack.GetIRString,item.link)

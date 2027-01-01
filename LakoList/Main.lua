@@ -195,18 +195,17 @@ local function createWindow(isBank)
         NS.db[xKey],NS.db[yKey]=self:GetCenter()
     end)
     table.insert(UISpecialFrames,frameName)
-    S.Window(f)
     f.title=NS.Label(f,"GameFontNormal","CENTER")
     S.Font(f.title,14,true)
     local usage=NS.Label(f,"GameFontHighlightSmall","RIGHT",S.muted)
-    usage:SetPoint("RIGHT",f,"TOPRIGHT",-42,-18)
+    usage:SetPoint("RIGHT",f,"TOPRIGHT",-42,-S.headerHeight/2)
     local close=S.Close(f,function() f:Hide() end)
-    close:SetPoint("RIGHT",f,"TOPRIGHT",-7,-18)
-    close:SetSize(28,29)
+    close:SetPoint("RIGHT",f,"TOPRIGHT",-7,-S.headerHeight/2)
+    close:SetSize(28,S.headerHeight)
     f.close=close
     local search=CreateFrame("EditBox",nil,f)
-    search:SetPoint("TOPLEFT",f,"TOPLEFT",S.inset,-43)
-    search:SetSize(S.listWidth,28)
+    search:SetPoint("TOPLEFT",f,"TOPLEFT",S.inset,-S.headerHeight-7)
+    search:SetSize(S.listWidth,24)
     search:SetAutoFocus(false)
     search:SetFontObject(GameFontHighlight)
     S.Font(search,13)
@@ -216,7 +215,11 @@ local function createWindow(isBank)
     local edge=S.Box(search,S.edge,S.header)
     search:HookScript("OnEditFocusGained",function() S.Tint(edge) end)
     search:HookScript("OnEditFocusLost",function() S.Color(edge,S.edge) end)
-    search.glass=S.Icon(search,"search",16,S.rgb("929ca1"))
+    S.Attach(search,"EditBox")
+    -- Keep the magnifier when the EditBox skin clears the field's own art.
+    local decoration=CreateFrame("Frame",nil,search)
+    decoration:SetAllPoints(search)
+    search.glass=S.Icon(decoration,"search",16,S.muted)
     search.glass:SetPoint("LEFT",search,"LEFT",10,0)
     local placeholder=NS.Label(search,"GameFontHighlight","LEFT",S.rgb("90999e"))
     placeholder:SetText(isBank and "Search bank    ·    rare, boe, potion, ilvl>=50" or "Search bags    ·    rare, boe, potion, missing, ilvl>=50")
@@ -231,7 +234,7 @@ local function createWindow(isBank)
     placeholder:SetPoint("LEFT",search,"LEFT",34,0)
     local reset=S.Close(f,function() search:SetText(""); search:ClearFocus() end)
     reset:SetPoint("RIGHT",search,"RIGHT",-1,0)
-    reset:SetSize(26,26)
+    reset:SetSize(24,24)
     reset:SetFrameLevel(search:GetFrameLevel()+2)
     reset:Hide()
     search.clearButton=reset
@@ -264,6 +267,7 @@ local function createWindow(isBank)
         if not isBank then closedBackpack(f.list) end
         if isBank and window then window.tools.bank.selected:Hide() end
     end)
+    S.Window(f)
     if isBank then NS.bankWindow=f else NS.window=f end
     return f
 end
@@ -378,7 +382,7 @@ local function command(input)
     elseif cmd=="status" then
         local n=0
         for _ in pairs(hosts) do n=n+1 end
-        message(("0.8.1   %s   %d backpack frames   Syndicator %s"):format(
+        message(("0.9.0   %s   %d backpack frames   Syndicator %s"):format(
             dockButton and (NS.db.list and "List" or "Grid") or "Standalone",n,
             Syndicator.API.IsReady() and "ready" or "loading"))
     elseif cmd=="" and dockButton then
@@ -398,7 +402,6 @@ local function init()
     NS.db=LakoListDB
     if NS.db.list==nil then NS.db.list=true end
     NS.Style.Init()
-    NS.db.collapsed=type(NS.db.collapsed)=="table" and NS.db.collapsed or {}
     NS.db.categoryOverrides=type(NS.db.categoryOverrides)=="table" and NS.db.categoryOverrides or {}
     NS.views=hosts
     SLASH_LAKOLIST1="/lakolist"
@@ -434,7 +437,7 @@ engine:SetScript("OnEvent",function(_,event,arg,success)
         return
     end
     if InCombatLockdown() then return end
-    if event=="PLAYER_REGEN_ENABLED" then applyKeys(); queue(); return end
+    if event=="PLAYER_REGEN_ENABLED" then NS.Style.Flush(); applyKeys(); queue(); return end
     if event=="UPDATE_BINDINGS" then applyKeys(); return end
     if event=="BAG_UPDATE_COOLDOWN" then
         local function updateTimers(view)

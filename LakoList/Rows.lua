@@ -55,7 +55,7 @@ function NS.Rows(stacks)
     return result
 end
 
-NS.CategoryNames = {"All", "Reagents", "Gear", "Consumables", "Keys", "Misc", "Junk"}
+NS.CategoryNames = {"All", "Reagents", "Keys", "Junk"}
 
 -- Restock and its count use the same exclusions as the list itself.
 function NS.CategoryScope(category)
@@ -63,17 +63,18 @@ function NS.CategoryScope(category)
     return "All"
 end
 
--- A saved preference follows an item ID across slots and snapshots. Keep
--- the game classification for equipment lookups, key safety and stack IDs.
+-- Keep item types for search and equipment lookups. Old manual assignments
+-- to retired tabs belong in All without rewriting the player's saved data.
+local retired={Gear=true,Consumables=true,Misc=true}
 local assignable={}
-for _,name in ipairs(NS.CategoryNames) do
-    if name~="All" then assignable[name]=true end
-end
+for _,name in ipairs(NS.CategoryNames) do assignable[name]=true end
 function NS.ApplyCategory(item)
-    local auto=item.category
-    item.autoCategory=auto
+    item.itemType=item.category
+    local auto=retired[item.itemType] and "All" or item.itemType
+    item.autoCategory,item.category=auto,auto
     local saved=NS.db and NS.db.categoryOverrides
     local choice=saved and saved[item.id]
+    if retired[choice] then choice="All" end
     if auto~="Keys" and assignable[choice] then
         item.category=choice
         item.manualCategory=choice
@@ -93,9 +94,9 @@ function NS.ByCategory(rows)
     local sets = {}
     for _, name in ipairs(NS.CategoryNames) do sets[name] = {} end
     for _, entry in ipairs(rows) do
-        local list = sets[entry.item.category] or sets.Misc
+        local list = sets[entry.item.category] or sets.All
         list[#list+1] = entry
-        if NS.CategoryScope(entry.item.category)=="All" then sets.All[#sets.All+1] = entry end
+        if list==sets.Junk then sets.All[#sets.All+1] = entry end
     end
     return sets
 end

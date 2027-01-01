@@ -24,8 +24,9 @@ local function makeMenu(view)
     menu:Hide()
     menu:EnableMouse(true)
     menu:SetClampedToScreen(true)
-    menu:SetSize(width,39+#NS.CategoryNames*line)
-    S.Box(menu,S.menuEdge,S.menu)
+    local options={"Automatic",unpack(NS.CategoryNames)}
+    menu:SetSize(width,34+#options*line)
+    S.Panel(menu)
     menu.title=NS.Label(menu,"GameFontHighlight","LEFT",S.accent)
     menu.title:SetPoint("TOPLEFT",menu,"TOPLEFT",13,-9)
     menu.title:SetWidth(width-43)
@@ -33,13 +34,12 @@ local function makeMenu(view)
     close:SetSize(22,21)
     close:SetPoint("TOPRIGHT",menu,"TOPRIGHT",-4,-4)
     menu.choices={}
-    for i,category in ipairs(NS.CategoryNames) do
-        local name=category=="All" and "Automatic" or category
+    for i,name in ipairs(options) do
         local b=NS.Control(menu,name,selectChoice)
         menu.choices[name]=b
         b.choice=name
         b:SetSize(width-10,line)
-        b:SetPoint("TOPLEFT",menu,"TOPLEFT",5,-29-(i-1)*line-(i>1 and 5 or 0))
+        b:SetPoint("TOPLEFT",menu,"TOPLEFT",5,-29-(i-1)*line)
         b.text:ClearAllPoints()
         b.text:SetPoint("LEFT",b,"LEFT",8,0)
         S.Font(b.text,13)
@@ -51,11 +51,6 @@ local function makeMenu(view)
     local auto=menu.choices.Automatic
     menu.detected=NS.Label(auto,"GameFontHighlightSmall","RIGHT",S.muted)
     menu.detected:SetPoint("RIGHT",auto,"RIGHT",-29,0)
-    local rule=menu:CreateTexture(nil,"ARTWORK")
-    rule:SetPoint("TOPLEFT",auto,"BOTTOMLEFT",5,-2)
-    rule:SetPoint("TOPRIGHT",auto,"BOTTOMRIGHT",-5,-2)
-    rule:SetHeight(1)
-    S.Color(rule,S.edge)
     local function clear()
         if menu.anchor then menu.anchor.selected:Hide() end
         menu.anchor,menu.itemID=nil,nil

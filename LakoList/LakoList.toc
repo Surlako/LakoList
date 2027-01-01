@@ -2,9 +2,9 @@
 ## Title: LakoList
 ## Author: Lako
 ## Notes: Compact inventory, layout protection, restock tracking and Syndicator counts. /lakolist
-## Version: 0.8.1
+## Version: 0.9.0
 ## Dependencies: Syndicator
-## OptionalDeps: Baganator, LakoBagRestore
+## OptionalDeps: Baganator, LakoBagRestore, EllesmereUI
 ## SavedVariablesPerCharacter: LakoListDB
 ## IconTexture: Interface\Icons\INV_Misc_Bag_08
 ## Category-enUS: Inventory

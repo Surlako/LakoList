@@ -13,7 +13,8 @@ local function label(parent, font, align, color)
     S.Font(s,(not font or font:find("Small")) and 12 or 13)
     s:SetJustifyH(align or "LEFT")
     s:SetWordWrap(false)
-    s:SetTextColor(unpack(color or light))
+    if color==S.accent then S.Accent(s,"SetTextColor")
+    else s:SetTextColor(unpack(color or light)) end
     return s
 end
 NS.Label = label
@@ -24,7 +25,7 @@ local function control(parent, title, action)
     b.text = label(b, "GameFontNormalSmall", "CENTER", muted)
     b.text:SetAllPoints(b)
     b.text:SetText(title)
-    b.hover = fill(b, "BACKGROUND", 0.52,0.89,0.84,0.14)
+    b.hover = fill(b, "BACKGROUND", unpack(S.hover))
     b.hover:Hide()
     b:SetScript("OnEnter", function() b.hover:Show() end)
     b:SetScript("OnLeave", function() b.hover:Hide() end)
@@ -167,7 +168,7 @@ end
 local function makeSidebar(view)
     local side=CreateFrame("Frame",nil,view)
     side:SetPoint("TOPLEFT")
-    S.Box(side,S.rgb("24272a"),S.rgb("080a0c"))
+    S.Panel(side,true)
     view.sidebar,view.categories,view.category=side,{},"All"
     for _,key in ipairs(NS.CategoryNames) do
         local b=CreateFrame("Button",nil,side)
@@ -177,7 +178,7 @@ local function makeSidebar(view)
         b.highlight=fill(b,"BORDER",unpack(S.hover))
         b.highlight:Hide()
         b.accent=b:CreateTexture(nil,"ARTWORK")
-        S.Tint(b.accent)
+        S.Accent(b.accent,"SetColorTexture")
         b.accent:SetPoint("TOPLEFT")
         b.accent:SetPoint("BOTTOMLEFT")
         b.accent:SetWidth(2)
@@ -254,12 +255,12 @@ end
 -- This is a capacity indicator, independent of filtering and item buttons.
 local function makeFreeRow(view)
     local row = CreateFrame("Frame", nil, view)
-    fill(row,"BACKGROUND",unpack(S.rgb("0b1413")))
+    fill(row,"BACKGROUND",1,1,1,.04)
     row.outline = row:CreateTexture(nil,"ARTWORK")
-    S.Color(row.outline,S.rgb("416159"))
+    S.Color(row.outline,S.rgb("555555"))
     row.outline:SetPoint("LEFT",row,"LEFT",7,0)
     local icon = row:CreateTexture(nil,"OVERLAY")
-    S.Color(icon,S.rgb("09110f"))
+    S.Color(icon,S.bg)
     icon:SetPoint("TOPLEFT",row.outline,"TOPLEFT",1,-1)
     icon:SetPoint("BOTTOMRIGHT",row.outline,"BOTTOMRIGHT",-1,1)
     row.title = label(row,"GameFontHighlight","LEFT",S.accent)
@@ -325,78 +326,22 @@ local function displayButton(view,row,item,x,iconSize)
     b:Show()
 end
 
--- Build a list of headings and rows. A collapsed section always keeps its
--- heading, even when every section is closed or the last section is short.
-local headings={"New","Not in a layout","In a layout","Junk"}
-local function makeDivider(view,index)
-    local bar=CreateFrame("Button",nil,view)
-    bar:Hide()
-    bar.ownerList=view
-    bar:EnableMouseWheel(true)
-    bar:SetScript("OnMouseWheel",wheel)
-    fill(bar,"BACKGROUND",unpack(S.rgb("1a1d20")))
-    bar.hover=fill(bar,"BORDER",unpack(S.hover))
-    bar.hover:Hide()
-    S.Line(bar,"TOP",S.rgb("303437"))
-    S.Line(bar,"BOTTOM",S.rgb("25292d"))
-    bar.arrow=S.Icon(bar,"down",14,S.accent)
-    bar.arrow:SetPoint("LEFT",bar,"LEFT",6,0)
-    bar.title=label(bar,"GameFontHighlightSmall","LEFT",S.rgb("d4dade"))
-    bar.title:SetJustifyV("MIDDLE")
-    bar.title:SetPoint("LEFT",bar,"LEFT",26,0)
-    bar.total=label(bar,"GameFontHighlightSmall","RIGHT",S.count)
-    bar.total:SetPoint("RIGHT",bar,"RIGHT",-11,0)
-    bar:SetScript("OnEnter",function(self) self.hover:Show() end)
-    bar:SetScript("OnLeave",function(self) self.hover:Hide() end)
-    bar:SetScript("OnHide",function(self) self.hover:Hide() end)
-    bar:SetScript("OnClick",function(self)
-        if InCombatLockdown() or not self:IsVisible() then return end
-        local collapsed=view.collapsed
-        collapsed[index]=not collapsed[index] or nil
-        NS.Rebuild(view,false)
-    end)
-    return bar
-end
-
+-- Only items and their expanded stacks occupy space below Empty.
 local function buildStream(view)
     local rows,stream=view.rows,{}
-    local counts={}
-    local scope=view.bank and "bank" or (view.readOnly and "other" or "backpack")
-    local saved=NS.db.collapsed
-    saved[scope]=saved[scope] or {}
-    -- Searching temporarily reveals matches without modifying preferences.
-    view.collapsed=view.query~="" and view.searchCollapsed or saved[scope]
     local newest=rows[1] and rows[1].newest or 0
     if newest>(view.latest or 0) then view.offset=0 end
-    if newest>(view.latestLoot or 0) then
-        view.latestLoot=newest
-        view.collapsed[1]=nil
-    end
     view.latest=newest
-    for _,entry in ipairs(rows) do counts[entry.section]=(counts[entry.section] or 0)+1 end
-    local previous,stripe=nil,0
-    view.junkStart=nil
     for i,entry in ipairs(rows) do
-        local k=entry.section
-        local hasHeader=view.sectioned or (view.category=="All" and k==4 and counts[4]<#rows)
-        if hasHeader and k~=previous then
-            stripe=0
-            stream[#stream+1]={heading=k,total=counts[k]}
-            if k==4 then view.junkStart=i end
-        end
-        if not hasHeader or not view.collapsed[k] then
-            entry.stripe=stripe%2==1
-            stripe=stripe+1
-            stream[#stream+1]=entry
-            if entry.stacks and view.expanded[entry.group] then
-                for index,item in ipairs(entry.stacks) do
-                    stream[#stream+1]={item=item,part=index,count=item.count,section=k,
-                        protected=not item.cached and item.inLayout or false,
-                        inLayout=item.inLayout,layoutNames=item.layoutNames,setNames=item.setNames}
-                end
+        entry.stripe=i%2==0
+        stream[#stream+1]=entry
+        if entry.stacks and view.expanded[entry.group] then
+            for index,item in ipairs(entry.stacks) do
+                stream[#stream+1]={item=item,part=index,count=item.count,
+                    protected=not item.cached and item.inLayout or false,
+                    inLayout=item.inLayout,layoutNames=item.layoutNames,setNames=item.setNames}
             end
         end
-        previous=k
     end
     view.stream=stream
 end
@@ -452,7 +397,7 @@ local function paint(view,row,entry,top)
     S.Font(row.title,(compact or entry.part) and 12 or 14)
     row.tile:SetPoint("LEFT",row,"LEFT",x-1,0)
     row.tile:SetSize(size+2,size+2)
-    if item.autoCategory=="Gear" then S.Color(row.tile,color)
+    if item.itemType=="Gear" then S.Color(row.tile,color)
     else row.tile:SetColorTexture(71/255,74/255,78/255,1) end
     row.categoryInset=NS.PaintCategoryButton(row,compact,step,top,wheel)
     if item.cached then
@@ -532,55 +477,26 @@ function NS.Draw(view)
     local header=math.min(S.empty,(body-1)/2)
     local usable=body-header-1
     view.step=math.min(S.row,usable)
-    local section=math.min(S.section,usable)
     view.freeRow:SetSize(view.width,header)
     view.freeRow.outline:SetSize(header-9,header-9)
     view.track:SetPoint("TOPRIGHT",view,"TOPRIGHT",-1,-header-1)
     view.empty:SetPoint("CENTER",view,"TOPLEFT",view.left+view.width/2,-header-1-usable/2)
     local stream=view.stream
     if not stream then return end
-    -- Last valid offset depends on the heights of the final headings.
-    local used=0
-    view.maxOffset=0
-    for i=#stream,1,-1 do
-        used=used+(stream[i].heading and section or view.step)
-        if used>usable then view.maxOffset=i; break end
-    end
+    local slots=math.floor((usable+.01)/view.step)
+    view.maxOffset=math.max(0,#stream-slots)
     view.offset=math.max(0,math.min(view.offset,view.maxOffset))
-    local current,seenBars={},{}
-    local top=header+1
-    view.page=0
-    for pos=view.offset+1,#stream do
-        local entry=stream[pos]
-        local heading=entry.heading
-        local h=heading and section or view.step
-        if top+h>body+.01 then break end
-        view.page=view.page+1
-        if heading then
-            local bar=view.bars[heading]
-            seenBars[heading]=true
-            bar:SetSize(view.width,h)
-            bar:SetPoint("TOPLEFT",view,"TOPLEFT",view.left,-top)
-            bar.total:SetText(entry.total)
-            S.Caret(bar,view.collapsed[heading])
-            bar:Show()
-            -- Draw the caption with the same font as the count, after the
-            -- bar has real dimensions. Reapply it when a divider is reused.
-            local available=view.width-26-11-8-bar.total:GetStringWidth()
-            bar.title:SetSize(math.max(1,available),h)
-            bar.title:SetText(headings[heading])
-            bar.title:Show()
-        else
-            local key=(entry.part and "stack:" or "")..entry.item.key
-            local row=view.cache[key] or makeRow(view,entry)
-            view.cache[key]=row
-            current[row]=true
-            if row.entry and row.entry.item.link~=entry.item.link then row:Hide() end
-            paint(view,row,entry,top)
-        end
-        top=top+h
+    view.page=math.min(slots,#stream)
+    local current={}
+    for i=1,view.page do
+        local entry=stream[view.offset+i]
+        local key=(entry.part and "stack:" or "")..entry.item.key
+        local row=view.cache[key] or makeRow(view,entry)
+        view.cache[key]=row
+        current[row]=true
+        if row.entry and row.entry.item.link~=entry.item.link then row:Hide() end
+        paint(view,row,entry,header+1+(i-1)*view.step)
     end
-    for k,bar in ipairs(view.bars) do if not seenBars[k] then bar:Hide() end end
     for row in pairs(view.active) do if not current[row] then row:Hide() end end
     view.active=current
     for row in pairs(current) do row:Show() end
@@ -603,7 +519,7 @@ function NS.Rebuild(view,reset)
     if not view:IsVisible() or InCombatLockdown() then return end
     local q=view.search and view.search:GetText() or ""
     if view.categoryMenu and (q~=view.query or reset) then view.categoryMenu:Hide() end
-    if q~=view.query or reset then view.offset=0; view.searchCollapsed={} end
+    if q~=view.query or reset then view.offset=0 end
     view.query=q
     view.readOnly=view.bank or (view.owner and view.owner~=Syndicator.API.GetCurrentCharacter()) or false
     -- Layout totals are calculated before search or categories can hide stacks.
@@ -625,7 +541,6 @@ function NS.Rebuild(view,reset)
     end
     local sets=NS.ByCategory(NS.SearchRows(NS.Rows(items),q,view.host))
     view.rows=sets[view.category]
-    view.sectioned=not view.readOnly
     buildStream(view)
     updateSidebar(view,sets)
     view.empty:SetText((unavailable and (view.bank and "Visit the bank on this character to save its contents." or "No saved bags for this character.")) or
@@ -650,16 +565,15 @@ function NS.NewList(parent,host)
     v:EnableMouse(true)
     v:EnableMouseWheel(true)
     v:SetScript("OnMouseWheel",wheel)
-    fill(v,"BACKGROUND",unpack(S.bg))
+    -- The dock must cover Baganator's grid. The standalone shell already
+    -- supplies its own backdrop and footer, including EUI theme changes.
+    if host then fill(v,"BACKGROUND",unpack(S.bg)) end
     v.contentEdge=v:CreateTexture(nil,"BORDER")
-    S.Color(v.contentEdge,S.rgb("25292c"))
+    v.contentEdge:SetColorTexture(0,0,0,.2)
     v.contentFill=v:CreateTexture(nil,"ARTWORK")
-    S.Color(v.contentFill,S.bg)
+    v.contentFill:SetColorTexture(0,0,0,.1)
     makeSidebar(v)
     v.freeRow=makeFreeRow(v)
-    v.bars,v.headings,v.headingCount={},{},0
-    for i=1,#headings do v.bars[i]=makeDivider(v,i) end
-    v.divider=v.bars[4]
     v.empty=label(v,"GameFontHighlight","CENTER",muted)
     v.empty:SetText("No items to show")
     v.count=label(v,nil,"RIGHT",muted)
@@ -677,9 +591,9 @@ function NS.NewList(parent,host)
     track:EnableMouseWheel(true)
     track.ownerList=v
     track:SetScript("OnMouseWheel",wheel)
-    fill(track,"BACKGROUND",unpack(S.rgb("0b0d0f")))
+    fill(track,"BACKGROUND",0,0,0,.25)
     v.thumb=track:CreateTexture(nil,"ARTWORK")
-    S.Color(v.thumb,S.rgb("51625f"))
+    v.thumb:SetColorTexture(1,1,1,.35)
     v.thumb:SetWidth(3)
     local function jump()
         local _,y=GetCursorPosition()
